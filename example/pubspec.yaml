@@ -1,0 +1,25 @@
+name: google_map_plus_example
+description: >-
+  A live test bench for google_map_plus. Switch between datasets of 1,000 and
+  100,000 points, adjust the clustering knobs while the map is running, and
+  watch what each one does to the marker count and the frame time.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_map_plus:
+    path: ../
+  google_maps_flutter: ^2.12.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
