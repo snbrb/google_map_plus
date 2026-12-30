@@ -1,3 +1,7 @@
+## 0.1.2
+
+* Added a screenshot to the README and pub.dev page.
+
 ## 0.1.1
 
 * `GoogleMapPlus` now forwards `onPointOfInterestTap`.

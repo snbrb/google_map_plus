@@ -7,6 +7,8 @@ of geographic points into a manageable set of markers, without dropping frames.
 40,000 points → 539 markers, in 276 µs
 ```
 
+![Clusters on a city map, and the same markers as single pins after zooming in](doc/screenshot.jpg)
+
 ## Why
 
 With a few hundred markers, `google_maps_flutter` is fine on its own. At ten or
@@ -21,7 +23,7 @@ visibly jump about while the user pans.
 
 ```yaml
 dependencies:
-  google_map_plus: ^0.1.1
+  google_map_plus: ^0.1.2
 ```
 
 Rename `GoogleMap` to `GoogleMapPlus`. Every parameter stays the same.
