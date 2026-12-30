@@ -1,3 +1,8 @@
+## 0.1.1
+
+* `GoogleMapPlus` now forwards `onPointOfInterestTap`.
+* Requires `google_maps_flutter` 2.20.1 or newer and Flutter 3.47 or newer.
+
 ## 0.1.0
 
 Initial release.

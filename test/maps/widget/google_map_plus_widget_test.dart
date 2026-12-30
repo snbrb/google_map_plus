@@ -241,4 +241,18 @@ void main() {
 
     expect(platform.markers.keys, <MarkerId>[const MarkerId('p:second')]);
   });
+
+  testWidgets('forwards point of interest taps', (tester) async {
+    void onTap(PointOfInterestId id) {}
+    await show(
+      tester,
+      GoogleMapPlus(
+        initialCameraPosition: _camera,
+        onPointOfInterestTap: onTap,
+      ),
+    );
+
+    final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+    expect(map.onPointOfInterestTap, onTap);
+  });
 }

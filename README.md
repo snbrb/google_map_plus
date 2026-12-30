@@ -21,12 +21,10 @@ visibly jump about while the user pans.
 
 ```yaml
 dependencies:
-  google_map_plus: ^0.1.0
+  google_map_plus: ^0.1.1
 ```
 
-Rename `GoogleMap` to `GoogleMapPlus`. Your parameters stay the same.
-(`onPointOfInterestTap`, added in `google_maps_flutter` 2.20, is not yet
-forwarded.)
+Rename `GoogleMap` to `GoogleMapPlus`. Every parameter stays the same.
 
 ```dart
 import 'package:google_map_plus/google_map_plus.dart';

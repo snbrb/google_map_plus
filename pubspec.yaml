@@ -2,7 +2,7 @@ name: google_map_plus
 description: >-
   Drop-in GoogleMap replacement with fast marker clustering. Rename GoogleMap to
   GoogleMapPlus and tens of thousands of markers stay smooth.
-version: 0.1.0
+version: 0.1.1
 
 homepage: https://github.com/snbrb/google_map_plus
 repository: https://github.com/snbrb/google_map_plus
@@ -17,19 +17,19 @@ topics:
 
 environment:
   sdk: ^3.10.0
-  flutter: ">=3.38.0"
+  flutter: ">=3.47.0"
 
 dependencies:
   collection: ^1.19.0
   flutter:
     sdk: flutter
-  google_maps_flutter: ^2.18.0
+  google_maps_flutter: ^2.20.1
 
 dev_dependencies:
   benchmark_harness: ^2.3.1
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  google_maps_flutter_platform_interface: ^2.16.0
+  google_maps_flutter_platform_interface: ^2.18.0
 
 flutter:

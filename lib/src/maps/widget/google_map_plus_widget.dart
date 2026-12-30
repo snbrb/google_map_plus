@@ -17,8 +17,7 @@ typedef ClusterMarkersTapCallback =
 
 /// A drop-in replacement for [GoogleMap] that clusters its markers.
 ///
-/// Rename `GoogleMap` to `GoogleMapPlus`; your parameters stay the same.
-/// `onPointOfInterestTap` is not yet forwarded.
+/// Rename `GoogleMap` to `GoogleMapPlus`; every parameter stays the same.
 ///
 /// ```dart
 /// GoogleMapPlus(
@@ -80,6 +79,7 @@ class GoogleMapPlus extends StatefulWidget {
     this.onCameraIdle,
     this.onTap,
     this.onLongPress,
+    this.onPointOfInterestTap,
     this.markerType = GoogleMapMarkerType.marker,
     this.colorScheme,
     this.mapId,
@@ -135,6 +135,7 @@ class GoogleMapPlus extends StatefulWidget {
     this.onCameraIdle,
     this.onTap,
     this.onLongPress,
+    this.onPointOfInterestTap,
     this.markerType = GoogleMapMarkerType.marker,
     this.colorScheme,
     this.mapId,
@@ -281,6 +282,9 @@ class GoogleMapPlus extends StatefulWidget {
 
   /// See `GoogleMap.onLongPress`.
   final ArgumentCallback<LatLng>? onLongPress;
+
+  /// See `GoogleMap.onPointOfInterestTap`.
+  final ArgumentCallback<PointOfInterestId>? onPointOfInterestTap;
 
   /// See `GoogleMap.markerType`.
   final GoogleMapMarkerType markerType;
@@ -539,6 +543,7 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
       onCameraIdle: _handleCameraIdle,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
+      onPointOfInterestTap: widget.onPointOfInterestTap,
       markerType: widget.markerType,
       colorScheme: widget.colorScheme,
       mapId: widget.mapId,
