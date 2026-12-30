@@ -93,8 +93,10 @@ List<ClusterPoint<Store>> generateStores({
     final city = _cities[random.nextInt(_cities.length)];
 
     final latitude = inCity
-        ? (city.latitude + (random.nextDouble() - 0.5) * 0.45)
-            .clamp(-85.0, 85.0)
+        ? (city.latitude + (random.nextDouble() - 0.5) * 0.45).clamp(
+            -85.0,
+            85.0,
+          )
         : random.nextDouble() * 150.0 - 75.0;
     final longitude = inCity
         ? _wrapLongitude(city.longitude + (random.nextDouble() - 0.5) * 0.45)

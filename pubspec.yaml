@@ -1,9 +1,7 @@
 name: google_map_plus
 description: >-
-  High-performance screen-space clustering for Google Maps in Flutter. Turns
-  tens of thousands of geographic points into a manageable set of markers and
-  clusters using a pure-Dart engine that is deterministic, testable without a
-  map, and decoupled from marker rendering.
+  Drop-in GoogleMap replacement with fast marker clustering. Rename GoogleMap to
+  GoogleMapPlus and tens of thousands of markers stay smooth.
 version: 0.1.0
 
 homepage: https://github.com/snbrb/google_map_plus
@@ -18,19 +16,20 @@ topics:
   - performance
 
 environment:
-  sdk: ^3.6.0
-  flutter: ">=3.27.0"
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
 
 dependencies:
   collection: ^1.19.0
   flutter:
     sdk: flutter
-  google_maps_flutter: ^2.12.0
+  google_maps_flutter: ^2.18.0
 
 dev_dependencies:
   benchmark_harness: ^2.3.1
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  google_maps_flutter_platform_interface: ^2.16.0
 
 flutter:

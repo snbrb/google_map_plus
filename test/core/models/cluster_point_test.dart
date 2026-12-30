@@ -22,11 +22,7 @@ void main() {
     });
 
     test('is usable without a payload', () {
-      const point = ClusterPoint<Object>(
-        id: 'bare',
-        latitude: 1,
-        longitude: 2,
-      );
+      const point = ClusterPoint<Object>(id: 'bare', latitude: 1, longitude: 2);
       expect(point.data, isNull);
     });
 

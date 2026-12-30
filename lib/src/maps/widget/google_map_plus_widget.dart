@@ -5,102 +5,177 @@ import 'package:flutter/gestures.dart' show OneSequenceGestureRecognizer;
 import 'package:flutter/widgets.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import '../../core/clustering/clustering_configuration.dart';
+import '../../core/models/cluster_point.dart';
 import '../controller/map_cluster_controller.dart';
+import '../rendering/cluster_icon_style.dart';
+import '../rendering/marker_set_builder.dart';
 
-/// A `GoogleMap` with clustering already wired up.
+/// Called when a cluster is tapped, with the markers it stands for.
+typedef ClusterMarkersTapCallback =
+    void Function(LatLng position, List<Marker> markers);
+
+/// A drop-in replacement for [GoogleMap] that clusters its markers.
 ///
-/// The convenient path. It creates the map, connects it to a
-/// [MapClusterController], feeds camera events in and markers back out, and
-/// keeps the controller's pixel density in step with the screen.
-///
-/// ## When not to use this
-///
-/// `GoogleMap` has a great many parameters and this widget deliberately
-/// forwards only the commonly used ones. An application that needs the rest —
-/// or that already has a heavily customised map — should keep its own
-/// `GoogleMap` and drive the controller directly. That is four lines, and it is
-/// a first-class path rather than an escape hatch:
+/// Rename `GoogleMap` to `GoogleMapPlus`; your parameters stay the same.
+/// `onPointOfInterestTap` is not yet forwarded.
 ///
 /// ```dart
-/// GoogleMap(
-///   initialCameraPosition: camera,
-///   markers: controller.markers,
-///   onMapCreated: (map) => controller.attachMap(map, initialZoom: camera.zoom),
-///   onCameraMove: controller.handleCameraMove,
-///   onCameraIdle: controller.handleCameraIdle,
+/// GoogleMapPlus(
+///   initialCameraPosition: const CameraPosition(target: LatLng(51.5, -0.12)),
+///   markers: myMarkers,
 /// )
 /// ```
 ///
-/// Forcing a wrapper on an application that has outgrown it is exactly the
-/// coupling this package is meant to avoid.
+/// A marker with no close neighbours is drawn exactly as you made it. Nearby
+/// markers are replaced by a numbered bubble, and tapping it zooms in.
+///
+/// Markers that are draggable, invisible, or assigned to a `clusterManagerId`
+/// are never clustered.
+///
+/// Use [GoogleMapPlus.controlled] to drive the map from a
+/// [MapClusterController] holding your own data objects instead.
 class GoogleMapPlus extends StatefulWidget {
-  /// Creates a clustered map driven by [controller].
+  /// Creates a map that clusters [markers].
   const GoogleMapPlus({
-    required this.controller,
     required this.initialCameraPosition,
-    super.key,
-    this.mapType = MapType.normal,
-    this.minMaxZoomPreference = MinMaxZoomPreference.unbounded,
-    this.myLocationEnabled = false,
-    this.myLocationButtonEnabled = true,
-    this.zoomControlsEnabled = true,
-    this.zoomGesturesEnabled = true,
-    this.scrollGesturesEnabled = true,
-    this.rotateGesturesEnabled = true,
-    this.tiltGesturesEnabled = true,
+    this.style,
+    this.onMapCreated,
+    this.gestureRecognizers = const <Factory<OneSequenceGestureRecognizer>>{},
+    this.webGestureHandling,
+    this.webCameraControlPosition,
+    this.webCameraControlEnabled = true,
     this.compassEnabled = true,
     this.mapToolbarEnabled = true,
+    this.mapTypeControlEnabled = false,
+    this.fullscreenControlEnabled = false,
+    this.streetViewControlEnabled = false,
+    this.cameraTargetBounds = CameraTargetBounds.unbounded,
+    this.mapType = MapType.normal,
+    this.minMaxZoomPreference = MinMaxZoomPreference.unbounded,
+    this.rotateGesturesEnabled = true,
+    this.scrollGesturesEnabled = true,
+    this.zoomControlsEnabled = true,
+    this.zoomGesturesEnabled = true,
+    this.liteModeEnabled = false,
+    this.tiltGesturesEnabled = true,
+    this.fortyFiveDegreeImageryEnabled = false,
+    this.myLocationEnabled = false,
+    this.myLocationButtonEnabled = true,
+    this.layoutDirection,
+    this.padding = EdgeInsets.zero,
+    this.indoorViewEnabled = false,
     this.trafficEnabled = false,
     this.buildingsEnabled = true,
-    this.liteModeEnabled = false,
-    this.padding = EdgeInsets.zero,
-    this.style,
-    this.circles = const <Circle>{},
+    this.markers = const <Marker>{},
     this.polygons = const <Polygon>{},
     this.polylines = const <Polyline>{},
-    this.gestureRecognizers,
-    this.onMapCreated,
+    this.circles = const <Circle>{},
+    this.clusterManagers = const <ClusterManager>{},
+    this.heatmaps = const <Heatmap>{},
+    this.onCameraMoveStarted,
+    this.tileOverlays = const <TileOverlay>{},
+    this.groundOverlays = const <GroundOverlay>{},
+    this.onCameraMove,
+    this.onCameraIdle,
     this.onTap,
     this.onLongPress,
-    this.onCameraMoveStarted,
-    this.onCameraMove,
-  });
+    this.markerType = GoogleMapMarkerType.marker,
+    this.colorScheme,
+    this.mapId,
+    this.clustering = const ClusteringConfiguration(),
+    this.clusterStyle = const ClusterIconStyle(),
+    this.onClusterTap,
+    super.key,
+  }) : controller = null;
 
-  /// The controller that decides which markers to draw.
+  /// Creates a map whose markers come from [controller].
   ///
-  /// Owned by the caller: this widget does not dispose it, because a controller
-  /// commonly outlives the widget that shows it.
-  final MapClusterController<Object?> controller;
+  /// The caller owns the controller and disposes it.
+  const GoogleMapPlus.controlled({
+    required MapClusterController<Object?> this.controller,
+    required this.initialCameraPosition,
+    this.style,
+    this.onMapCreated,
+    this.gestureRecognizers = const <Factory<OneSequenceGestureRecognizer>>{},
+    this.webGestureHandling,
+    this.webCameraControlPosition,
+    this.webCameraControlEnabled = true,
+    this.compassEnabled = true,
+    this.mapToolbarEnabled = true,
+    this.mapTypeControlEnabled = false,
+    this.fullscreenControlEnabled = false,
+    this.streetViewControlEnabled = false,
+    this.cameraTargetBounds = CameraTargetBounds.unbounded,
+    this.mapType = MapType.normal,
+    this.minMaxZoomPreference = MinMaxZoomPreference.unbounded,
+    this.rotateGesturesEnabled = true,
+    this.scrollGesturesEnabled = true,
+    this.zoomControlsEnabled = true,
+    this.zoomGesturesEnabled = true,
+    this.liteModeEnabled = false,
+    this.tiltGesturesEnabled = true,
+    this.fortyFiveDegreeImageryEnabled = false,
+    this.myLocationEnabled = false,
+    this.myLocationButtonEnabled = true,
+    this.layoutDirection,
+    this.padding = EdgeInsets.zero,
+    this.indoorViewEnabled = false,
+    this.trafficEnabled = false,
+    this.buildingsEnabled = true,
+    this.polygons = const <Polygon>{},
+    this.polylines = const <Polyline>{},
+    this.circles = const <Circle>{},
+    this.clusterManagers = const <ClusterManager>{},
+    this.heatmaps = const <Heatmap>{},
+    this.onCameraMoveStarted,
+    this.tileOverlays = const <TileOverlay>{},
+    this.groundOverlays = const <GroundOverlay>{},
+    this.onCameraMove,
+    this.onCameraIdle,
+    this.onTap,
+    this.onLongPress,
+    this.markerType = GoogleMapMarkerType.marker,
+    this.colorScheme,
+    this.mapId,
+    super.key,
+  }) : markers = const <Marker>{},
+       clustering = const ClusteringConfiguration(),
+       clusterStyle = const ClusterIconStyle(),
+       onClusterTap = null;
 
-  /// Where the camera starts.
+  /// The controller given to [GoogleMapPlus.controlled], otherwise null.
+  final MapClusterController<Object?>? controller;
+
+  /// How markers are grouped.
+  final ClusteringConfiguration clustering;
+
+  /// How cluster bubbles look.
+  final ClusterIconStyle clusterStyle;
+
+  /// Replaces the default zoom-in when a cluster is tapped.
+  final ClusterMarkersTapCallback? onClusterTap;
+
+  /// See `GoogleMap.initialCameraPosition`.
   final CameraPosition initialCameraPosition;
 
-  /// See `GoogleMap.mapType`.
-  final MapType mapType;
+  /// See `GoogleMap.style`.
+  final String? style;
 
-  /// See `GoogleMap.minMaxZoomPreference`.
-  final MinMaxZoomPreference minMaxZoomPreference;
+  /// See `GoogleMap.onMapCreated`.
+  final MapCreatedCallback? onMapCreated;
 
-  /// See `GoogleMap.myLocationEnabled`.
-  final bool myLocationEnabled;
+  /// See `GoogleMap.gestureRecognizers`.
+  final Set<Factory<OneSequenceGestureRecognizer>> gestureRecognizers;
 
-  /// See `GoogleMap.myLocationButtonEnabled`.
-  final bool myLocationButtonEnabled;
+  /// See `GoogleMap.webGestureHandling`.
+  final WebGestureHandling? webGestureHandling;
 
-  /// See `GoogleMap.zoomControlsEnabled`.
-  final bool zoomControlsEnabled;
+  /// See `GoogleMap.webCameraControlPosition`.
+  final WebCameraControlPosition? webCameraControlPosition;
 
-  /// See `GoogleMap.zoomGesturesEnabled`.
-  final bool zoomGesturesEnabled;
-
-  /// See `GoogleMap.scrollGesturesEnabled`.
-  final bool scrollGesturesEnabled;
-
-  /// See `GoogleMap.rotateGesturesEnabled`.
-  final bool rotateGesturesEnabled;
-
-  /// See `GoogleMap.tiltGesturesEnabled`.
-  final bool tiltGesturesEnabled;
+  /// See `GoogleMap.webCameraControlEnabled`.
+  final bool webCameraControlEnabled;
 
   /// See `GoogleMap.compassEnabled`.
   final bool compassEnabled;
@@ -108,35 +183,98 @@ class GoogleMapPlus extends StatefulWidget {
   /// See `GoogleMap.mapToolbarEnabled`.
   final bool mapToolbarEnabled;
 
+  /// See `GoogleMap.mapTypeControlEnabled`.
+  final bool mapTypeControlEnabled;
+
+  /// See `GoogleMap.fullscreenControlEnabled`.
+  final bool fullscreenControlEnabled;
+
+  /// See `GoogleMap.streetViewControlEnabled`.
+  final bool streetViewControlEnabled;
+
+  /// See `GoogleMap.cameraTargetBounds`.
+  final CameraTargetBounds cameraTargetBounds;
+
+  /// See `GoogleMap.mapType`.
+  final MapType mapType;
+
+  /// See `GoogleMap.minMaxZoomPreference`.
+  final MinMaxZoomPreference minMaxZoomPreference;
+
+  /// See `GoogleMap.rotateGesturesEnabled`.
+  final bool rotateGesturesEnabled;
+
+  /// See `GoogleMap.scrollGesturesEnabled`.
+  final bool scrollGesturesEnabled;
+
+  /// See `GoogleMap.zoomControlsEnabled`.
+  final bool zoomControlsEnabled;
+
+  /// See `GoogleMap.zoomGesturesEnabled`.
+  final bool zoomGesturesEnabled;
+
+  /// See `GoogleMap.liteModeEnabled`.
+  final bool liteModeEnabled;
+
+  /// See `GoogleMap.tiltGesturesEnabled`.
+  final bool tiltGesturesEnabled;
+
+  /// See `GoogleMap.fortyFiveDegreeImageryEnabled`.
+  final bool fortyFiveDegreeImageryEnabled;
+
+  /// See `GoogleMap.myLocationEnabled`.
+  final bool myLocationEnabled;
+
+  /// See `GoogleMap.myLocationButtonEnabled`.
+  final bool myLocationButtonEnabled;
+
+  /// See `GoogleMap.layoutDirection`.
+  final TextDirection? layoutDirection;
+
+  /// See `GoogleMap.padding`.
+  final EdgeInsets padding;
+
+  /// See `GoogleMap.indoorViewEnabled`.
+  final bool indoorViewEnabled;
+
   /// See `GoogleMap.trafficEnabled`.
   final bool trafficEnabled;
 
   /// See `GoogleMap.buildingsEnabled`.
   final bool buildingsEnabled;
 
-  /// See `GoogleMap.liteModeEnabled`.
-  final bool liteModeEnabled;
+  /// See `GoogleMap.markers`.
+  final Set<Marker> markers;
 
-  /// See `GoogleMap.padding`.
-  final EdgeInsets padding;
-
-  /// See `GoogleMap.style`.
-  final String? style;
-
-  /// Circles drawn alongside the clustered markers.
-  final Set<Circle> circles;
-
-  /// Polygons drawn alongside the clustered markers.
+  /// See `GoogleMap.polygons`.
   final Set<Polygon> polygons;
 
-  /// Polylines drawn alongside the clustered markers.
+  /// See `GoogleMap.polylines`.
   final Set<Polyline> polylines;
 
-  /// See `GoogleMap.gestureRecognizers`.
-  final Set<Factory<OneSequenceGestureRecognizer>>? gestureRecognizers;
+  /// See `GoogleMap.circles`.
+  final Set<Circle> circles;
 
-  /// Called once the underlying map exists, after the controller is attached.
-  final void Function(GoogleMapController controller)? onMapCreated;
+  /// See `GoogleMap.clusterManagers`.
+  final Set<ClusterManager> clusterManagers;
+
+  /// See `GoogleMap.heatmaps`.
+  final Set<Heatmap> heatmaps;
+
+  /// See `GoogleMap.onCameraMoveStarted`.
+  final VoidCallback? onCameraMoveStarted;
+
+  /// See `GoogleMap.tileOverlays`.
+  final Set<TileOverlay> tileOverlays;
+
+  /// See `GoogleMap.groundOverlays`.
+  final Set<GroundOverlay> groundOverlays;
+
+  /// See `GoogleMap.onCameraMove`.
+  final CameraPositionCallback? onCameraMove;
+
+  /// See `GoogleMap.onCameraIdle`.
+  final VoidCallback? onCameraIdle;
 
   /// See `GoogleMap.onTap`.
   final ArgumentCallback<LatLng>? onTap;
@@ -144,34 +282,124 @@ class GoogleMapPlus extends StatefulWidget {
   /// See `GoogleMap.onLongPress`.
   final ArgumentCallback<LatLng>? onLongPress;
 
-  /// See `GoogleMap.onCameraMoveStarted`.
-  final VoidCallback? onCameraMoveStarted;
+  /// See `GoogleMap.markerType`.
+  final GoogleMapMarkerType markerType;
 
-  /// Called on every camera movement, after the controller has seen it.
-  ///
-  /// The controller consumes camera movement itself, so this exists for
-  /// applications that also want to observe it — to show the live zoom, say.
-  /// It is *not* throttled: it fires on every frame of a gesture, exactly as
-  /// `GoogleMap.onCameraMove` does. Do only cheap work in it.
-  final CameraPositionCallback? onCameraMove;
+  /// See `GoogleMap.colorScheme`.
+  final MapColorScheme? colorScheme;
+
+  /// See `GoogleMap.mapId`.
+  final String? mapId;
 
   @override
   State<GoogleMapPlus> createState() => _GoogleMapPlusState();
 }
 
 class _GoogleMapPlusState extends State<GoogleMapPlus> {
+  /// Set only when this widget made the controller, and so must dispose it.
+  MapClusterController<Marker>? _ownController;
+  GoogleMapController? _mapController;
+  double? _zoom;
+
+  /// The latest version of every clusterable marker, by id.
+  Map<MarkerId, Marker> _clusterable = <MarkerId, Marker>{};
+
+  /// Markers handed to the map as they are.
+  Set<Marker> _passThrough = const <Marker>{};
+
+  MapClusterController<Object?> get _controller =>
+      widget.controller ?? _ownController!;
+
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_onControllerChanged);
+    if (widget.controller == null) {
+      _createOwnController();
+    }
+    _controller.addListener(_onControllerChanged);
   }
+
+  void _createOwnController() {
+    _partitionMarkers();
+    _ownController = MapClusterController<Marker>(
+      points: _toPoints(),
+      configuration: widget.clustering,
+      markerBuilder: MarkerSetBuilder(
+        style: () => widget.clusterStyle,
+        markerType: () => widget.markerType,
+        onClusterTap: _handleClusterTap,
+      ),
+    );
+  }
+
+  void _partitionMarkers() {
+    final clusterable = <MarkerId, Marker>{};
+    final passThrough = <Marker>{};
+    for (final marker in widget.markers) {
+      if (marker.draggable ||
+          !marker.visible ||
+          marker.clusterManagerId != null) {
+        passThrough.add(marker);
+      } else {
+        clusterable[marker.markerId] = marker;
+      }
+    }
+    _clusterable = clusterable;
+    _passThrough = passThrough;
+  }
+
+  List<ClusterPoint<Marker>> _toPoints() => <ClusterPoint<Marker>>[
+    for (final marker in _clusterable.values)
+      ClusterPoint<Marker>(
+        id: marker.markerId.value,
+        latitude: marker.position.latitude,
+        longitude: marker.position.longitude,
+        data: marker,
+      ),
+  ];
 
   @override
   void didUpdateWidget(GoogleMapPlus oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final oldController = oldWidget.controller ?? _ownController;
     if (!identical(oldWidget.controller, widget.controller)) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
+      oldController!
+        ..removeListener(_onControllerChanged)
+        ..detachMap();
+      _ownController?.dispose();
+      _ownController = null;
+      if (widget.controller == null) {
+        _createOwnController();
+      }
+      _controller
+        ..addListener(_onControllerChanged)
+        ..updateDevicePixelRatio(MediaQuery.devicePixelRatioOf(context));
+      _attach();
+      return;
+    }
+    if (_ownController != null) {
+      _updateOwnController(oldWidget);
+    }
+  }
+
+  void _updateOwnController(GoogleMapPlus oldWidget) {
+    final previous = _clusterable;
+    _partitionMarkers();
+    // Only a change of membership or position can change the grouping. New
+    // icons, info windows and callbacks are picked up in [build].
+    final moved =
+        previous.length != _clusterable.length ||
+        _clusterable.entries.any(
+          (entry) => previous[entry.key]?.position != entry.value.position,
+        );
+    final controller = _ownController!;
+    if (moved) {
+      controller.setPoints(_toPoints());
+    }
+    controller.updateConfiguration(widget.clustering);
+    if (oldWidget.clusterStyle != widget.clusterStyle ||
+        oldWidget.markerType != widget.markerType) {
+      unawaited(controller.rebuildMarkers());
     }
   }
 
@@ -180,16 +408,15 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
     super.didChangeDependencies();
     // Icons are drawn for a specific pixel density, so the controller has to
     // know about a move between screens or a density change.
-    widget.controller.updateDevicePixelRatio(
-      MediaQuery.devicePixelRatioOf(context),
-    );
+    _controller.updateDevicePixelRatio(MediaQuery.devicePixelRatioOf(context));
   }
 
   @override
   void dispose() {
-    widget.controller.removeListener(_onControllerChanged);
-    // Detached but not disposed: the controller belongs to whoever made it.
-    widget.controller.detachMap();
+    _controller
+      ..removeListener(_onControllerChanged)
+      ..detachMap();
+    _ownController?.dispose();
     super.dispose();
   }
 
@@ -199,51 +426,122 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
     }
   }
 
-  void _handleCameraMove(CameraPosition position) {
-    widget.controller.handleCameraMove(position);
-    widget.onCameraMove?.call(position);
+  void _attach() {
+    final mapController = _mapController;
+    if (mapController == null) {
+      return;
+    }
+    _controller.attachMap(
+      mapController,
+      initialZoom: _zoom ?? widget.initialCameraPosition.zoom,
+    );
+    // One pass immediately, so the map is not blank until the user touches it.
+    unawaited(_controller.refresh());
   }
 
   void _handleMapCreated(GoogleMapController mapController) {
-    widget.controller.attachMap(
-      mapController,
-      initialZoom: widget.initialCameraPosition.zoom,
-    );
-    // One pass immediately, so the map is not blank until the user touches it.
-    unawaited(widget.controller.handleCameraIdle());
+    _mapController = mapController;
+    _attach();
     widget.onMapCreated?.call(mapController);
   }
 
+  void _handleCameraMove(CameraPosition position) {
+    _zoom = position.zoom;
+    _controller.handleCameraMove(position);
+    widget.onCameraMove?.call(position);
+  }
+
+  void _handleCameraIdle() {
+    unawaited(_controller.handleCameraIdle());
+    widget.onCameraIdle?.call();
+  }
+
+  void _handleClusterTap(LatLng position, List<Marker> markers) {
+    final latest = <Marker>[
+      for (final marker in markers) _clusterable[marker.markerId] ?? marker,
+    ];
+    final onClusterTap = widget.onClusterTap;
+    if (onClusterTap != null) {
+      onClusterTap(position, latest);
+      return;
+    }
+    final zoom = _zoom ?? widget.initialCameraPosition.zoom;
+    unawaited(
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(position, zoom + 2),
+      ),
+    );
+  }
+
+  Set<Marker> get _visibleMarkers {
+    final own = _ownController;
+    if (own == null) {
+      return widget.controller!.markers;
+    }
+    final markers = <Marker>{..._passThrough};
+    for (final marker in own.markers) {
+      if (marker.markerId.value.startsWith(clusterMarkerIdPrefix)) {
+        markers.add(marker);
+        continue;
+      }
+      // Draw the caller's latest version, and drop one they have since removed.
+      final latest = _clusterable[marker.markerId];
+      if (latest != null) {
+        markers.add(latest);
+      }
+    }
+    return markers;
+  }
+
   @override
-  Widget build(BuildContext context) => GoogleMap(
-        initialCameraPosition: widget.initialCameraPosition,
-        markers: widget.controller.markers,
-        circles: widget.circles,
-        polygons: widget.polygons,
-        polylines: widget.polylines,
-        onMapCreated: _handleMapCreated,
-        onCameraMove: _handleCameraMove,
-        onCameraIdle: widget.controller.handleCameraIdle,
-        onCameraMoveStarted: widget.onCameraMoveStarted,
-        onTap: widget.onTap,
-        onLongPress: widget.onLongPress,
-        mapType: widget.mapType,
-        minMaxZoomPreference: widget.minMaxZoomPreference,
-        myLocationEnabled: widget.myLocationEnabled,
-        myLocationButtonEnabled: widget.myLocationButtonEnabled,
-        zoomControlsEnabled: widget.zoomControlsEnabled,
-        zoomGesturesEnabled: widget.zoomGesturesEnabled,
-        scrollGesturesEnabled: widget.scrollGesturesEnabled,
-        rotateGesturesEnabled: widget.rotateGesturesEnabled,
-        tiltGesturesEnabled: widget.tiltGesturesEnabled,
-        compassEnabled: widget.compassEnabled,
-        mapToolbarEnabled: widget.mapToolbarEnabled,
-        trafficEnabled: widget.trafficEnabled,
-        buildingsEnabled: widget.buildingsEnabled,
-        liteModeEnabled: widget.liteModeEnabled,
-        padding: widget.padding,
-        style: widget.style,
-        gestureRecognizers: widget.gestureRecognizers ??
-            const <Factory<OneSequenceGestureRecognizer>>{},
-      );
+  Widget build(BuildContext context) {
+    final markers = _visibleMarkers;
+    return GoogleMap(
+      initialCameraPosition: widget.initialCameraPosition,
+      style: widget.style,
+      onMapCreated: _handleMapCreated,
+      gestureRecognizers: widget.gestureRecognizers,
+      webGestureHandling: widget.webGestureHandling,
+      webCameraControlPosition: widget.webCameraControlPosition,
+      webCameraControlEnabled: widget.webCameraControlEnabled,
+      compassEnabled: widget.compassEnabled,
+      mapToolbarEnabled: widget.mapToolbarEnabled,
+      mapTypeControlEnabled: widget.mapTypeControlEnabled,
+      fullscreenControlEnabled: widget.fullscreenControlEnabled,
+      streetViewControlEnabled: widget.streetViewControlEnabled,
+      cameraTargetBounds: widget.cameraTargetBounds,
+      mapType: widget.mapType,
+      minMaxZoomPreference: widget.minMaxZoomPreference,
+      rotateGesturesEnabled: widget.rotateGesturesEnabled,
+      scrollGesturesEnabled: widget.scrollGesturesEnabled,
+      zoomControlsEnabled: widget.zoomControlsEnabled,
+      zoomGesturesEnabled: widget.zoomGesturesEnabled,
+      liteModeEnabled: widget.liteModeEnabled,
+      tiltGesturesEnabled: widget.tiltGesturesEnabled,
+      fortyFiveDegreeImageryEnabled: widget.fortyFiveDegreeImageryEnabled,
+      myLocationEnabled: widget.myLocationEnabled,
+      myLocationButtonEnabled: widget.myLocationButtonEnabled,
+      layoutDirection: widget.layoutDirection,
+      padding: widget.padding,
+      indoorViewEnabled: widget.indoorViewEnabled,
+      trafficEnabled: widget.trafficEnabled,
+      buildingsEnabled: widget.buildingsEnabled,
+      markers: markers,
+      polygons: widget.polygons,
+      polylines: widget.polylines,
+      circles: widget.circles,
+      clusterManagers: widget.clusterManagers,
+      heatmaps: widget.heatmaps,
+      onCameraMoveStarted: widget.onCameraMoveStarted,
+      tileOverlays: widget.tileOverlays,
+      groundOverlays: widget.groundOverlays,
+      onCameraMove: _handleCameraMove,
+      onCameraIdle: _handleCameraIdle,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      markerType: widget.markerType,
+      colorScheme: widget.colorScheme,
+      mapId: widget.mapId,
+    );
+  }
 }

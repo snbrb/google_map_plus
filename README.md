@@ -19,69 +19,90 @@ visibly jump about while the user pans.
 
 ## Quick start
 
-```dart
-final controller = MapClusterController<Store>(
-  points: stores.map((store) => ClusterPoint<Store>(
-    id: store.id,
-    latitude: store.latitude,
-    longitude: store.longitude,
-    data: store,
-  )).toList(),
-);
+```yaml
+dependencies:
+  google_map_plus: ^0.1.0
+```
 
-// ...
+Rename `GoogleMap` to `GoogleMapPlus`. Your parameters stay the same.
+(`onPointOfInterestTap`, added in `google_maps_flutter` 2.20, is not yet
+forwarded.)
+
+```dart
+import 'package:google_map_plus/google_map_plus.dart';
 
 GoogleMapPlus(
-  controller: controller,
   initialCameraPosition: const CameraPosition(
     target: LatLng(51.5074, -0.1278),
     zoom: 11,
   ),
+  markers: myMarkers,
 )
 ```
 
-Dispose the controller when you are done with it. That is the whole integration.
+That is the whole integration. `google_map_plus` re-exports
+`google_maps_flutter`, so one import is enough.
 
-### Keeping your own `GoogleMap`
+* A marker with no close neighbours is drawn exactly as you made it, with its
+  icon, info window and `onTap`.
+* Nearby markers become a numbered bubble. Tapping it zooms in.
+* From zoom 20 nothing is clustered, so markers sharing a spot stay reachable.
+* Draggable, invisible and `clusterManagerId` markers are never clustered.
+* A marker far off screen is not on the map, so call `showMarkerInfoWindow`
+  only for markers in view.
 
-`GoogleMapPlus` forwards the commonly used `GoogleMap` parameters, not all of
-them. If you have outgrown it, drive the controller from your own map instead —
-this is a first-class path, not an escape hatch:
+### Google Maps setup
+
+This package needs no setup of its own. If `GoogleMap` already works in your
+app, you are done. If not, add your API key as described in the
+[`google_maps_flutter` instructions](https://pub.dev/packages/google_maps_flutter).
+
+## Customising
 
 ```dart
-GoogleMap(
+GoogleMapPlus(
   initialCameraPosition: camera,
-  markers: controller.markers,
-  onMapCreated: (map) => controller.attachMap(map, initialZoom: camera.zoom),
-  onCameraMove: controller.handleCameraMove,
-  onCameraIdle: controller.handleCameraIdle,
+  markers: myMarkers,
+  onClusterTap: (position, markers) => showList(markers),
+  clustering: const ClusteringConfiguration(clusterRadiusPixels: 80),
+  clusterStyle: const ClusterIconStyle(labelFormatter: roundedClusterLabel),
 )
 ```
 
-`MapClusterController` is a `ChangeNotifier`; rebuild when it notifies.
+## Large datasets with your own objects
 
-## Responding to taps
-
-The engine hands back *your* objects, so a tap can show real data rather than
-coordinates:
+For tens of thousands of points, give a `MapClusterController` your data instead
+of building a `Marker` for each. Taps hand your objects back.
 
 ```dart
-MapClusterController<Store>(
-  points: points,
+final controller = MapClusterController<Store>(
+  points: <ClusterPoint<Store>>[
+    for (final store in stores)
+      ClusterPoint<Store>(
+        id: store.id,
+        latitude: store.latitude,
+        longitude: store.longitude,
+        data: store,
+      ),
+  ],
   markerBuilder: DefaultClusterMarkerBuilder<Store>(
-    onClusterTap: (cluster) {
-      // Members are resolved here, on tap — never during clustering.
-      showStoreList(cluster.points.map((point) => point.data!).toList());
-    },
+    onClusterTap: (cluster) =>
+        showStores(cluster.points.map((p) => p.data!).toList()),
     onPointTap: (entry) => showStore(entry.point.data!),
   ),
+);
+
+GoogleMapPlus.controlled(
+  controller: controller,
+  initialCameraPosition: camera,
 )
 ```
+
+Dispose the controller when you are done with it.
 
 ## Performance
 
-Measured on an Apple M-series laptop, AOT-compiled. Full figures and the
-harnesses that produce them are in [`benchmark/`](benchmark/).
+Measured on an Apple M-series laptop, AOT-compiled.
 
 **Clustering, per camera change:**
 
@@ -107,6 +128,7 @@ frame, and should — a new band is a new grid.
 ## Configuration
 
 ```dart
+// Or pass it to GoogleMapPlus as `clustering:`.
 controller.updateConfiguration(const ClusteringConfiguration(
   clusterRadiusPixels: 120,
   viewportPaddingFraction: 0.2,
@@ -124,6 +146,7 @@ controller.updateConfiguration(const ClusteringConfiguration(
 | `minimumPointsPerCluster` | `2` | Below this, a cell draws its points individually. |
 | `maximumMarkerCount` | `null` | Caps markers handed to the map. Over budget, the radius widens rather than markers being dropped. |
 | `clusterPositionStrategy` | `centroid` | `centroid`, `cellCentre`, or `firstPoint`. |
+| `maximumClusterZoom` | `20` | From this zoom nothing is clustered. `null` always clusters. |
 
 ## Appearance
 
@@ -180,9 +203,6 @@ final runner = IsolateClusteringRunner<Store>();
 await runner.warmUp();
 ```
 
-See [`benchmark/isolate_results.md`](benchmark/isolate_results.md) for where the
-crossover actually falls.
-
 ## How it works
 
 ```
@@ -214,7 +234,7 @@ why each part exists.
 
 ## Example
 
-[`example/`](example/) is a live test bench: datasets from 1,000 to 100,000
+[`example/`](example/) opens on a minimal map. The speed icon opens a live test bench: datasets from 1,000 to 100,000
 points, every knob adjustable while the map runs, and an overlay showing marker
 counts, clustering time and real frame timings.
 

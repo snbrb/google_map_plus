@@ -13,8 +13,7 @@ import 'uniform_grid_point_index.dart';
 /// There is no such crossover. [UniformGridPointIndex] measured faster than
 /// [LinearPointIndex] at every size tested, down to 100 points, and never
 /// slower — from 1.4× on a zoomed-out query up to 60× on a close one. Its build
-/// cost is repaid within a handful of camera events at any size. See
-/// `benchmark/results.md`.
+/// cost is repaid within a handful of camera events at any size.
 ///
 /// So [linearScanThreshold] is conservatism rather than necessity. Its default
 /// is the point at which a plain scan first takes as much as a microsecond;
@@ -25,7 +24,7 @@ final class SpatialIndexSelector {
   /// Creates a selector that switches to a grid above [linearScanThreshold]
   /// points.
   const SpatialIndexSelector({this.linearScanThreshold = 256})
-      : assert(linearScanThreshold >= 0, 'A threshold cannot be negative.');
+    : assert(linearScanThreshold >= 0, 'A threshold cannot be negative.');
 
   /// The dataset size at or below which a plain scan is used.
   final int linearScanThreshold;
@@ -33,6 +32,6 @@ final class SpatialIndexSelector {
   /// Builds the index best suited to [dataset].
   SpatialPointIndex select(ClusterDataset<Object?> dataset) =>
       dataset.length <= linearScanThreshold
-          ? LinearPointIndex(dataset)
-          : UniformGridPointIndex.build(dataset);
+      ? LinearPointIndex(dataset)
+      : UniformGridPointIndex.build(dataset);
 }

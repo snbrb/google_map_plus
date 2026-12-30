@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_map_plus/google_map_plus.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import 'demo_dataset.dart';
 import 'frame_time_monitor.dart';
@@ -20,10 +19,7 @@ class ClusterDemoScreen extends StatefulWidget {
 }
 
 class _ClusterDemoScreenState extends State<ClusterDemoScreen> {
-  static const _initialCamera = CameraPosition(
-    target: LatLng(30, 10),
-    zoom: 2,
-  );
+  static const _initialCamera = CameraPosition(target: LatLng(30, 10), zoom: 2);
 
   late final MapClusterController<Store> _controller;
   late final FrameTimeMonitor _frameTimes;
@@ -103,7 +99,7 @@ class _ClusterDemoScreenState extends State<ClusterDemoScreen> {
             store == null
                 ? entry.point.id
                 : '${store.name}, ${store.city} · '
-                    '${store.rating.toStringAsFixed(1)}★',
+                      '${store.rating.toStringAsFixed(1)}★',
           ),
         ),
       );
@@ -124,54 +120,55 @@ class _ClusterDemoScreenState extends State<ClusterDemoScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Stack(
-          children: <Widget>[
-            GoogleMapPlus(
-              controller: _controller,
-              initialCameraPosition: _initialCamera,
-              myLocationButtonEnabled: false,
-              zoomControlsEnabled: false,
-              mapToolbarEnabled: false,
-              onMapCreated: (mapController) => _mapController = mapController,
-              onCameraMove: (position) {
-                // Cheap on purpose: this fires on every frame of a gesture.
-                if (position.zoom != _currentZoom) {
-                  setState(() => _currentZoom = position.zoom);
-                }
-              },
-            ),
-            SafeArea(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  ListenableBuilder(
-                    listenable: Listenable.merge(
-                      <Listenable>[_controller, _frameTimes],
-                    ),
-                    builder: (context, _) => MetricsOverlay(
-                      result: _controller.latestResult,
-                      datasetSize: _datasetSize,
-                      markerCount: _controller.markers.length,
-                      zoom: _currentZoom,
-                      frameTimes: _frameTimes,
-                    ),
-                  ),
-                  const Spacer(),
-                  ClusteringControls(
-                    isExpanded: _areControlsExpanded,
-                    onExpandedChanged: (expanded) =>
-                        setState(() => _areControlsExpanded = expanded),
-                    datasetSizes: _datasetSizes,
-                    selectedDatasetSize: _datasetSize,
-                    isLoadingDataset: _isLoadingDataset,
-                    onDatasetSizeChanged: _changeDatasetSize,
-                    configuration: _controller.configuration,
-                    onConfigurationChanged: _controller.updateConfiguration,
-                  ),
-                ],
-              ),
-            ),
-          ],
+    body: Stack(
+      children: <Widget>[
+        GoogleMapPlus.controlled(
+          controller: _controller,
+          initialCameraPosition: _initialCamera,
+          myLocationButtonEnabled: false,
+          zoomControlsEnabled: false,
+          mapToolbarEnabled: false,
+          onMapCreated: (mapController) => _mapController = mapController,
+          onCameraMove: (position) {
+            // Cheap on purpose: this fires on every frame of a gesture.
+            if (position.zoom != _currentZoom) {
+              setState(() => _currentZoom = position.zoom);
+            }
+          },
         ),
-      );
+        SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ListenableBuilder(
+                listenable: Listenable.merge(<Listenable>[
+                  _controller,
+                  _frameTimes,
+                ]),
+                builder: (context, _) => MetricsOverlay(
+                  result: _controller.latestResult,
+                  datasetSize: _datasetSize,
+                  markerCount: _controller.markers.length,
+                  zoom: _currentZoom,
+                  frameTimes: _frameTimes,
+                ),
+              ),
+              const Spacer(),
+              ClusteringControls(
+                isExpanded: _areControlsExpanded,
+                onExpandedChanged: (expanded) =>
+                    setState(() => _areControlsExpanded = expanded),
+                datasetSizes: _datasetSizes,
+                selectedDatasetSize: _datasetSize,
+                isLoadingDataset: _isLoadingDataset,
+                onDatasetSizeChanged: _changeDatasetSize,
+                configuration: _controller.configuration,
+                onConfigurationChanged: _controller.updateConfiguration,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

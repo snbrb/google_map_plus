@@ -40,8 +40,9 @@ void main() {
   group('UniformGridPointIndex agrees with LinearPointIndex', () {
     for (final pointCount in <int>[0, 1, 2, 100, 5000, 20000]) {
       test('over $pointCount points and 200 random viewports', () {
-        final dataset =
-            ClusterDataset<int>.fromPoints(generatePoints(count: pointCount));
+        final dataset = ClusterDataset<int>.fromPoints(
+          generatePoints(count: pointCount),
+        );
         final oracle = LinearPointIndex(dataset);
         final grid = UniformGridPointIndex.build(dataset);
 
@@ -79,8 +80,9 @@ void main() {
     }
 
     test('at every grid resolution, including degenerate ones', () {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 3000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 3000),
+      );
       final oracle = LinearPointIndex(dataset);
       final random = math.Random(99);
 
@@ -108,8 +110,9 @@ void main() {
     // and returned their points twice, which would have quietly inflated every
     // cluster count near the antimeridian.
     test('never returns a point twice for a wrapped query', () {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 3000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 3000),
+      );
 
       const wrapped = MapBounds(
         minX: 0.7579264379566977,
@@ -139,8 +142,9 @@ void main() {
     });
 
     test('for a whole-map query', () {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 2000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 2000),
+      );
       final grid = UniformGridPointIndex.build(dataset);
 
       final everything = canonical(grid.queryBounds(MapBounds.wholeMap));
@@ -273,12 +277,15 @@ void main() {
     });
 
     test('both choices answer identically', () {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 3000));
-      final scanned = const SpatialIndexSelector(linearScanThreshold: 100000)
-          .select(dataset);
-      final gridded =
-          const SpatialIndexSelector(linearScanThreshold: 0).select(dataset);
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 3000),
+      );
+      final scanned = const SpatialIndexSelector(
+        linearScanThreshold: 100000,
+      ).select(dataset);
+      final gridded = const SpatialIndexSelector(
+        linearScanThreshold: 0,
+      ).select(dataset);
 
       final random = math.Random(5);
       for (var attempt = 0; attempt < 50; attempt++) {

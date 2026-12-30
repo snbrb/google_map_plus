@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_map_plus/google_map_plus.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../support/point_generator.dart';
 
@@ -18,7 +17,7 @@ final class _FakeViewportSource {
   /// once and made to finish in the wrong order.
   bool holdRequests = false;
   final List<({Completer<GeoViewport?> completer, GeoViewport? value})>
-      pending = <({Completer<GeoViewport?> completer, GeoViewport? value})>[];
+  pending = <({Completer<GeoViewport?> completer, GeoViewport? value})>[];
 
   Future<GeoViewport?> resolve() {
     resolveCount++;
@@ -58,17 +57,14 @@ GeoViewport viewportAround(
   double longitude, {
   double span = 0.4,
   double zoom = 12,
-}) =>
-    GeoViewport(
-      southWest: GeoCoordinate(latitude - span, longitude - span),
-      northEast: GeoCoordinate(latitude + span, longitude + span),
-      zoom: zoom,
-    );
+}) => GeoViewport(
+  southWest: GeoCoordinate(latitude - span, longitude - span),
+  northEast: GeoCoordinate(latitude + span, longitude + span),
+  zoom: zoom,
+);
 
-CameraPosition cameraAt(double zoom) => CameraPosition(
-      target: const LatLng(51.5074, -0.1278),
-      zoom: zoom,
-    );
+CameraPosition cameraAt(double zoom) =>
+    CameraPosition(target: const LatLng(51.5074, -0.1278), zoom: zoom);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -162,8 +158,11 @@ void main() {
       await controller.handleCameraIdle();
       await controller.handleCameraIdle();
 
-      expect(notifications, 0,
-          reason: 'nothing changed, so nothing to publish');
+      expect(
+        notifications,
+        0,
+        reason: 'nothing changed, so nothing to publish',
+      );
       expect(identical(controller.markers, firstMarkers), isTrue);
     });
 
@@ -183,24 +182,26 @@ void main() {
   });
 
   group('throttling camera movement', () {
-    test('a burst of movement recomputes a handful of times, not sixty',
-        () async {
-      final controller = makeController();
-      addTearDown(controller.dispose);
+    test(
+      'a burst of movement recomputes a handful of times, not sixty',
+      () async {
+        final controller = makeController();
+        addTearDown(controller.dispose);
 
-      for (var frame = 0; frame < 60; frame++) {
-        // Each frame is a genuinely different viewport, so nothing is skipped
-        // for being unchanged — only the throttle limits the work.
-        source.viewport = viewportAround(51.5074 + frame * 0.001, -0.1278);
-        controller.handleCameraMove(cameraAt(12));
-        now = now.add(const Duration(milliseconds: 16));
-      }
-      await controller.handleCameraIdle();
+        for (var frame = 0; frame < 60; frame++) {
+          // Each frame is a genuinely different viewport, so nothing is skipped
+          // for being unchanged — only the throttle limits the work.
+          source.viewport = viewportAround(51.5074 + frame * 0.001, -0.1278);
+          controller.handleCameraMove(cameraAt(12));
+          now = now.add(const Duration(milliseconds: 16));
+        }
+        await controller.handleCameraIdle();
 
-      // One second of movement at 120ms, plus the idle pass.
-      expect(source.resolveCount, lessThanOrEqualTo(10));
-      expect(source.resolveCount, greaterThanOrEqualTo(6));
-    });
+        // One second of movement at 120ms, plus the idle pass.
+        expect(source.resolveCount, lessThanOrEqualTo(10));
+        expect(source.resolveCount, greaterThanOrEqualTo(6));
+      },
+    );
 
     test('idle always recomputes, whatever the throttle skipped', () async {
       final controller = makeController();
@@ -300,7 +301,8 @@ void main() {
       expect(
         countReusedObjects(before, controller.markers),
         0,
-        reason: 'markers built against the old dataset were reused, and their '
+        reason:
+            'markers built against the old dataset were reused, and their '
             'tap callbacks still close over points that no longer exist',
       );
     });

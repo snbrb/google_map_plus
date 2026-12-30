@@ -58,10 +58,9 @@ void main() {
     });
 
     test('accepts a substituted projection', () {
-      final dataset = ClusterDataset<int>.fromPoints(
-        const [ClusterPoint<int>(id: 'a', latitude: 0, longitude: 0, data: 1)],
-        projection: const _HalvingProjection(),
-      );
+      final dataset = ClusterDataset<int>.fromPoints(const [
+        ClusterPoint<int>(id: 'a', latitude: 0, longitude: 0, data: 1),
+      ], projection: const _HalvingProjection());
       expect(dataset.mapX[0], 0.25);
       expect(dataset.mapY[0], 0.25);
     });
@@ -82,10 +81,11 @@ void main() {
       final points = generatePoints(count: 50);
       final dataset = ClusterDataset<int>.fromPoints(points);
 
-      expect(
-        dataset.pointsAt(<int>[7, 3, 42]),
-        <ClusterPoint<int>>[points[7], points[3], points[42]],
-      );
+      expect(dataset.pointsAt(<int>[7, 3, 42]), <ClusterPoint<int>>[
+        points[7],
+        points[3],
+        points[42],
+      ]);
     });
 
     test('returns an empty list for no indices', () {

@@ -4,6 +4,32 @@ import 'package:google_map_plus/google_map_plus_core.dart';
 import '../../support/point_generator.dart';
 
 void main() {
+  test('stops clustering at the maximum cluster zoom', () {
+    final dataset = ClusterDataset<Object?>.fromPoints(const [
+      ClusterPoint(id: 'a', latitude: 51.5, longitude: -0.1),
+      ClusterPoint(id: 'b', latitude: 51.5, longitude: -0.1),
+    ]);
+    int markersAt(double zoom, [double? maximum = 20]) =>
+        const GridClusteringEngine()
+            .cluster<Object?>(
+              dataset: dataset,
+              index: LinearPointIndex(dataset),
+              viewport: GeoViewport(
+                southWest: const GeoCoordinate(51.499, -0.101),
+                northEast: const GeoCoordinate(51.501, -0.099),
+                zoom: zoom,
+              ),
+              configuration: ClusteringConfiguration(
+                maximumClusterZoom: maximum,
+              ),
+            )
+            .markerCount;
+
+    expect(markersAt(19.9), 1);
+    expect(markersAt(20), 2);
+    expect(markersAt(21, null), 1);
+  });
+
   const engine = GridClusteringEngine();
   const projection = WebMercatorProjection();
 
@@ -19,12 +45,11 @@ void main() {
     double longitude, {
     required double span,
     required double zoom,
-  }) =>
-      GeoViewport(
-        southWest: GeoCoordinate(latitude - span, longitude - span),
-        northEast: GeoCoordinate(latitude + span, longitude + span),
-        zoom: zoom,
-      );
+  }) => GeoViewport(
+    southWest: GeoCoordinate(latitude - span, longitude - span),
+    northEast: GeoCoordinate(latitude + span, longitude + span),
+    zoom: zoom,
+  );
 
   ClusteringResult<int> clusterAt(
     List<ClusterPoint<int>> points,
@@ -42,9 +67,9 @@ void main() {
 
   /// Two points [metres] apart in longitude at the equator.
   List<ClusterPoint<int>> pairSeparatedByDegrees(double degrees) => [
-        const ClusterPoint<int>(id: 'a', latitude: 0, longitude: 0, data: 0),
-        ClusterPoint<int>(id: 'b', latitude: 0, longitude: degrees, data: 1),
-      ];
+    const ClusterPoint<int>(id: 'a', latitude: 0, longitude: 0, data: 0),
+    ClusterPoint<int>(id: 'b', latitude: 0, longitude: degrees, data: 1),
+  ];
 
   group('grouping by screen distance', () {
     test('merges points that would overlap on screen', () {
@@ -137,8 +162,12 @@ void main() {
           viewport: viewportAround(51.5074, -0.1278, span: 0.5, zoom: zoom),
         );
         final withinPatch = result.entries
-            .where((entry) =>
-                patchBounds.contains(entry.mapPosition.x, entry.mapPosition.y))
+            .where(
+              (entry) => patchBounds.contains(
+                entry.mapPosition.x,
+                entry.mapPosition.y,
+              ),
+            )
             .length;
 
         expect(
@@ -282,8 +311,12 @@ void main() {
         final result = engine.cluster<int>(
           dataset: prepared.dataset,
           index: prepared.index,
-          viewport:
-              viewportAround(51.5074 + offset, -0.1278, span: 0.3, zoom: 11),
+          viewport: viewportAround(
+            51.5074 + offset,
+            -0.1278,
+            span: 0.3,
+            zoom: 11,
+          ),
           configuration: noExtraPadding,
         );
         for (final entry in result.entries) {
@@ -322,10 +355,10 @@ void main() {
         pairSeparatedByDegrees(0.6),
         viewportAround(0, 0, span: 2, zoom: 10),
       );
-      expect(
-        result.entries.map((entry) => entry.id).toList()..sort(),
-        <String>['p:a', 'p:b'],
-      );
+      expect(result.entries.map((entry) => entry.id).toList()..sort(), <String>[
+        'p:a',
+        'p:b',
+      ]);
     });
 
     test('ids within one result are unique', () {
@@ -391,8 +424,10 @@ void main() {
           clusterPositionStrategy: ClusterPositionStrategy.cellCentre,
         ),
       );
-      expect(centred.entries.single.mapPosition,
-          shifted.entries.single.mapPosition);
+      expect(
+        centred.entries.single.mapPosition,
+        shifted.entries.single.mapPosition,
+      );
     });
   });
 
@@ -415,24 +450,23 @@ void main() {
   group('lazy member resolution', () {
     test('a cluster resolves back to the caller objects', () {
       final points = pairSeparatedByDegrees(0.02);
-      final result = clusterAt(
-        points,
-        viewportAround(0, 0, span: 1, zoom: 10),
-      );
+      final result = clusterAt(points, viewportAround(0, 0, span: 1, zoom: 10));
 
       final cluster = result.entries.single as PointClusterEntry<int>;
-      expect(
-        cluster.points.map((point) => point.id).toList()..sort(),
-        <String>['a', 'b'],
-      );
+      expect(cluster.points.map((point) => point.id).toList()..sort(), <String>[
+        'a',
+        'b',
+      ]);
       expect(cluster.points.first.data, isNotNull);
     });
   });
 
   group('degenerate input', () {
     test('an empty dataset produces an empty result', () {
-      final result =
-          clusterAt(const [], viewportAround(0, 0, span: 1, zoom: 5));
+      final result = clusterAt(
+        const [],
+        viewportAround(0, 0, span: 1, zoom: 5),
+      );
       expect(result.entries, isEmpty);
       expect(result.visiblePointCount, 0);
       expect(result.totalPointCount, 0);
@@ -448,26 +482,22 @@ void main() {
     });
 
     test('one point produces one marker', () {
-      final result = clusterAt(
-        const [ClusterPoint<int>(id: 'only', latitude: 10, longitude: 10)],
-        viewportAround(10, 10, span: 1, zoom: 10),
-      );
+      final result = clusterAt(const [
+        ClusterPoint<int>(id: 'only', latitude: 10, longitude: 10),
+      ], viewportAround(10, 10, span: 1, zoom: 10));
       expect(result.entries.single, isA<SinglePointEntry<int>>());
     });
 
     test('thousands of points on one coordinate become one cluster', () {
-      final result = clusterAt(
-        <ClusterPoint<int>>[
-          for (var index = 0; index < 5000; index++)
-            ClusterPoint<int>(
-              id: 'p$index',
-              latitude: 51.5074,
-              longitude: -0.1278,
-              data: index,
-            ),
-        ],
-        viewportAround(51.5074, -0.1278, span: 0.5, zoom: 12),
-      );
+      final result = clusterAt(<ClusterPoint<int>>[
+        for (var index = 0; index < 5000; index++)
+          ClusterPoint<int>(
+            id: 'p$index',
+            latitude: 51.5074,
+            longitude: -0.1278,
+            data: index,
+          ),
+      ], viewportAround(51.5074, -0.1278, span: 0.5, zoom: 12));
 
       expect(result.entries, hasLength(1));
       expect(result.entries.single.pointCount, 5000);

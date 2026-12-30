@@ -18,12 +18,11 @@ void main() {
     double longitude, {
     required double span,
     required double zoom,
-  }) =>
-      GeoViewport(
-        southWest: GeoCoordinate(latitude - span, longitude - span),
-        northEast: GeoCoordinate(latitude + span, longitude + span),
-        zoom: zoom,
-      );
+  }) => GeoViewport(
+    southWest: GeoCoordinate(latitude - span, longitude - span),
+    northEast: GeoCoordinate(latitude + span, longitude + span),
+    zoom: zoom,
+  );
 
   ClusteringResult<int> applyPolicy(
     MarkerBudgetPolicy policy,
@@ -239,11 +238,12 @@ void main() {
           const ClusteringConfiguration(maximumMarkerCount: 10),
         );
 
-        final biggestTen = (List.of(full.entries)
-              ..sort((a, b) => b.pointCount.compareTo(a.pointCount)))
-            .take(10)
-            .map((e) => e.pointCount)
-            .fold(0, (a, b) => a + b);
+        final biggestTen =
+            (List.of(full.entries)
+                  ..sort((a, b) => b.pointCount.compareTo(a.pointCount)))
+                .take(10)
+                .map((e) => e.pointCount)
+                .fold(0, (a, b) => a + b);
 
         expect(truncated.representedPointCount, biggestTen);
         expect(
@@ -271,8 +271,10 @@ void main() {
         );
 
         final keptIds = truncated.entries.map((e) => e.id).toList();
-        final orderInFull =
-            full.entries.map((e) => e.id).where(keptIds.contains).toList();
+        final orderInFull = full.entries
+            .map((e) => e.id)
+            .where(keptIds.contains)
+            .toList();
         expect(keptIds, orderInFull);
       });
 

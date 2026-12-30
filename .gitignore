@@ -37,3 +37,6 @@ migrate_working_dir/
 # Example app build output
 example/build/
 example/.dart_tool/
+
+# Private planning notes
+/PLAN.md

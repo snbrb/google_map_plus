@@ -1,0 +1,19 @@
+# .pubignore replaces .gitignore for publishing, so build output is repeated.
+.dart_tool/
+.flutter-plugins-dependencies
+.idea/
+*.iml
+.DS_Store
+/build/
+/coverage/
+/pubspec.lock
+**/doc/api/
+example/build/
+example/.dart_tool/
+# Internal files
+/PLAN.md
+/PROJECT_DESC.md
+/guide.md
+/coding_instructions.md
+/.claude
+/benchmark

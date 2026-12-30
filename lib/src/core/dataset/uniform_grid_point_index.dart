@@ -174,12 +174,12 @@ final class UniformGridPointIndex implements SpatialPointIndex {
     // 1,250.
     final candidateCount =
         _countCandidates(firstColumn, lastColumn, firstBucketY, lastBucketY) +
-            _countCandidates(
-              secondFirstColumn,
-              secondLastColumn,
-              firstBucketY,
-              lastBucketY,
-            );
+        _countCandidates(
+          secondFirstColumn,
+          secondLastColumn,
+          firstBucketY,
+          lastBucketY,
+        );
     if (candidateCount == 0) {
       return Int32List(0);
     }
@@ -225,7 +225,8 @@ final class UniformGridPointIndex implements SpatialPointIndex {
     var total = 0;
     for (var bucketY = firstRow; bucketY <= lastRow; bucketY++) {
       final rowOffset = bucketY * resolution;
-      total += _bucketStart[rowOffset + lastColumn + 1] -
+      total +=
+          _bucketStart[rowOffset + lastColumn + 1] -
           _bucketStart[rowOffset + firstColumn];
     }
     return total;
@@ -253,9 +254,11 @@ final class UniformGridPointIndex implements SpatialPointIndex {
     for (var bucketY = firstRow; bucketY <= lastRow; bucketY++) {
       final rowOffset = bucketY * resolution;
       final rowEnd = _bucketStart[rowOffset + lastColumn + 1];
-      for (var slot = _bucketStart[rowOffset + firstColumn];
-          slot < rowEnd;
-          slot++) {
+      for (
+        var slot = _bucketStart[rowOffset + firstColumn];
+        slot < rowEnd;
+        slot++
+      ) {
         final pointIndex = _pointIndices[slot];
         if (bounds.contains(_mapX[pointIndex], _mapY[pointIndex])) {
           into[cursor++] = pointIndex;

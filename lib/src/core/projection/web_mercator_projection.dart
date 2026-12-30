@@ -53,7 +53,8 @@ final class WebMercatorProjection implements MapProjection {
     final sineOfLatitude = math.sin(clampedLatitude * math.pi / 180.0);
 
     final x = (_wrapLongitude(longitude) + 180.0) / 360.0;
-    final y = 0.5 -
+    final y =
+        0.5 -
         math.log((1.0 + sineOfLatitude) / (1.0 - sineOfLatitude)) /
             (4.0 * math.pi);
 

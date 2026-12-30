@@ -141,6 +141,7 @@ final class ClusterDataset<T> {
   /// This is the bridge back from the index-based interior of the pipeline to
   /// the caller's own objects, and is meant to be called for one cluster at a
   /// time rather than for a whole frame.
-  List<ClusterPoint<T>> pointsAt(List<int> indices) =>
-      <ClusterPoint<T>>[for (final index in indices) pointAt(index)];
+  List<ClusterPoint<T>> pointsAt(List<int> indices) => <ClusterPoint<T>>[
+    for (final index in indices) pointAt(index),
+  ];
 }

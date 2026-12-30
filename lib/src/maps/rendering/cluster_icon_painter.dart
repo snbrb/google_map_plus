@@ -95,7 +95,9 @@ final class BubbleClusterIconPainter implements ClusterIconPainter {
     textPainter.paint(
       canvas,
       ui.Offset(
-          centre - textPainter.width / 2, centre - textPainter.height / 2),
+        centre - textPainter.width / 2,
+        centre - textPainter.height / 2,
+      ),
     );
 
     final picture = recorder.endRecording();

@@ -95,8 +95,8 @@ final class PointClusterEntry<T> extends ClusterEntry<T> {
     required this.cellY,
     required ClusterDataset<T> dataset,
     required List<int> memberIndices,
-  })  : _dataset = dataset,
-        _memberIndices = memberIndices;
+  }) : _dataset = dataset,
+       _memberIndices = memberIndices;
 
   @override
   final int pointCount;

@@ -82,16 +82,17 @@ ClusterPoint<int> _nearCity(
   math.Random random,
   int index,
   double spread,
-) =>
-    ClusterPoint<int>(
-      id: 'p$index',
-      latitude: (centre.latitude + (random.nextDouble() - 0.5) * spread)
-          .clamp(-85.0, 85.0),
-      longitude: _wrapLongitude(
-        centre.longitude + (random.nextDouble() - 0.5) * spread,
-      ),
-      data: index,
-    );
+) => ClusterPoint<int>(
+  id: 'p$index',
+  latitude: (centre.latitude + (random.nextDouble() - 0.5) * spread).clamp(
+    -85.0,
+    85.0,
+  ),
+  longitude: _wrapLongitude(
+    centre.longitude + (random.nextDouble() - 0.5) * spread,
+  ),
+  data: index,
+);
 
 double _wrapLongitude(double longitude) {
   if (longitude >= -180.0 && longitude <= 180.0) {

@@ -10,12 +10,11 @@ void main() {
     double south = -10,
     double north = 10,
     double zoom = 5,
-  }) =>
-      GeoViewport(
-        southWest: GeoCoordinate(south, west),
-        northEast: GeoCoordinate(north, east),
-        zoom: zoom,
-      );
+  }) => GeoViewport(
+    southWest: GeoCoordinate(south, west),
+    northEast: GeoCoordinate(north, east),
+    zoom: zoom,
+  );
 
   group('fromViewport', () {
     test('projects an ordinary viewport onto the map', () {

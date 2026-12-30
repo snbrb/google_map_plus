@@ -312,5 +312,5 @@ lib/src/maps/                 Flutter and Google Maps
   rendering/    ClusterIconStyle, ClusterIconPainter, ClusterIconCache,
                 ClusterMarkerBuilder
   controller/   MapClusterController, CameraChangeThrottle
-  widget/       GoogleMapPlus
+  widget/       GoogleMapPlus (drop-in) and GoogleMapPlus.controlled
 ```

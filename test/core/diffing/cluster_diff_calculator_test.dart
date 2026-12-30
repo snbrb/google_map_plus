@@ -19,21 +19,20 @@ void main() {
     double longitude, {
     required double span,
     required double zoom,
-  }) =>
-      GeoViewport(
-        southWest: GeoCoordinate(latitude - span, longitude - span),
-        northEast: GeoCoordinate(latitude + span, longitude + span),
-        zoom: zoom,
-      );
+  }) => GeoViewport(
+    southWest: GeoCoordinate(latitude - span, longitude - span),
+    northEast: GeoCoordinate(latitude + span, longitude + span),
+    zoom: zoom,
+  );
 
   final points = generatePoints(count: 8000);
   final prepared = prepare(points);
 
   ClusteringResult<int> clusterAt(GeoViewport viewport) => engine.cluster<int>(
-        dataset: prepared.dataset,
-        index: prepared.index,
-        viewport: viewport,
-      );
+    dataset: prepared.dataset,
+    index: prepared.index,
+    viewport: viewport,
+  );
 
   group('first frame', () {
     test('everything is added when there is no previous result', () {
@@ -98,7 +97,8 @@ void main() {
       expect(
         diff.reuseRatio,
         greaterThan(0.9),
-        reason: 'a small pan rebuilt ${diff.changedCount} of '
+        reason:
+            'a small pan rebuilt ${diff.changedCount} of '
             '${diff.currentEntryCount} markers',
       );
       expect(
@@ -185,7 +185,9 @@ void main() {
       expect(diff.updated, isNotEmpty);
       final change = diff.updated.first;
       expect(
-          change.current.pointCount, greaterThan(change.previous.pointCount));
+        change.current.pointCount,
+        greaterThan(change.previous.pointCount),
+      );
       expect(change.hasCountChanged, isTrue);
       expect(change.current.id, change.previous.id);
     });

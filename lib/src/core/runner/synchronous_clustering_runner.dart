@@ -25,9 +25,9 @@ final class SynchronousClusteringRunner<T> implements ClusteringRunner<T> {
     ClusteringEngine engine = const GridClusteringEngine(),
     MarkerBudgetPolicy budgetPolicy = const AdaptiveRadiusBudgetPolicy(),
     SpatialIndexSelector indexSelector = const SpatialIndexSelector(),
-  })  : _engine = engine,
-        _budgetPolicy = budgetPolicy,
-        _indexSelector = indexSelector;
+  }) : _engine = engine,
+       _budgetPolicy = budgetPolicy,
+       _indexSelector = indexSelector;
 
   final ClusteringEngine _engine;
   final MarkerBudgetPolicy _budgetPolicy;

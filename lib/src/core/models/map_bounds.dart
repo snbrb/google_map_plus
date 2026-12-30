@@ -58,8 +58,12 @@ final class MapBounds {
   }
 
   /// Bounds covering the entire map.
-  static const MapBounds wholeMap =
-      MapBounds(minX: 0, minY: 0, maxX: 1, maxY: 1);
+  static const MapBounds wholeMap = MapBounds(
+    minX: 0,
+    minY: 0,
+    maxX: 1,
+    maxY: 1,
+  );
 
   /// The western edge, in normalised map coordinates.
   final double minX;

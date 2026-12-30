@@ -30,13 +30,15 @@ Initial release.
 
 ### Integration
 
-* `GoogleMapPlus` for a drop-in map, or `MapClusterController` to drive your own
-  `GoogleMap` — both first-class.
+* `GoogleMapPlus` is a drop-in replacement for `GoogleMap`: same parameters (except
+  `onPointOfInterestTap`),
+  markers clustered automatically, tap a cluster to zoom in.
+* `GoogleMapPlus.controlled` takes a `MapClusterController` holding your own
+  objects. The controller also works with a plain `GoogleMap`.
 * Camera movement is rate-limited; `onCameraIdle` always runs an authoritative
   pass. Out-of-order `getVisibleRegion` results are discarded rather than
   published.
-* Cluster and point taps hand back your own objects, resolved on tap rather than
-  during clustering.
+* Requires `google_maps_flutter` 2.18 or newer, Flutter 3.38 or newer.
 
 ### Architecture
 
@@ -44,4 +46,4 @@ Initial release.
   engine with no dependency on Flutter or Google Maps, enforced by a test.
 * `IsolateClusteringRunner` moves clustering off the calling isolate. The worker
   answers in indices and never sees your point type, so nothing has to be
-  serialisable. Rarely needed — see `benchmark/isolate_results.md`.
+  serialisable. Rarely needed.

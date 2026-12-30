@@ -37,23 +37,24 @@ final class ClusteringConfiguration {
     this.minimumPointsPerCluster = 2,
     this.maximumMarkerCount,
     this.clusterPositionStrategy = ClusterPositionStrategy.centroid,
-  })  : assert(clusterRadiusPixels > 0, 'A cluster radius must be positive.'),
-        assert(
-          viewportPaddingFraction >= 0,
-          'Padding cannot be negative; that would shrink the viewport.',
-        ),
-        assert(
-          zoomQuantizationStep >= 0,
-          'A quantization step cannot be negative.',
-        ),
-        assert(
-          minimumPointsPerCluster >= 2,
-          'A cluster of one point is just a point.',
-        ),
-        assert(
-          maximumMarkerCount == null || maximumMarkerCount > 0,
-          'A marker budget of zero would render an empty map.',
-        );
+    this.maximumClusterZoom = 20,
+  }) : assert(clusterRadiusPixels > 0, 'A cluster radius must be positive.'),
+       assert(
+         viewportPaddingFraction >= 0,
+         'Padding cannot be negative; that would shrink the viewport.',
+       ),
+       assert(
+         zoomQuantizationStep >= 0,
+         'A quantization step cannot be negative.',
+       ),
+       assert(
+         minimumPointsPerCluster >= 2,
+         'A cluster of one point is just a point.',
+       ),
+       assert(
+         maximumMarkerCount == null || maximumMarkerCount > 0,
+         'A marker budget of zero would render an empty map.',
+       );
 
   /// How close two markers must appear on screen, in pixels, before they are
   /// merged.
@@ -94,6 +95,12 @@ final class ClusteringConfiguration {
   /// Where a cluster's marker is placed.
   final ClusterPositionStrategy clusterPositionStrategy;
 
+  /// The zoom from which nothing is clustered, or null to cluster at every
+  /// zoom.
+  ///
+  /// Without it, points sharing a position could never be tapped individually.
+  final double? maximumClusterZoom;
+
   /// A copy of this configuration with the given values replaced.
   ClusteringConfiguration copyWith({
     double? clusterRadiusPixels,
@@ -103,20 +110,24 @@ final class ClusteringConfiguration {
     int? maximumMarkerCount,
     bool clearMaximumMarkerCount = false,
     ClusterPositionStrategy? clusterPositionStrategy,
-  }) =>
-      ClusteringConfiguration(
-        clusterRadiusPixels: clusterRadiusPixels ?? this.clusterRadiusPixels,
-        viewportPaddingFraction:
-            viewportPaddingFraction ?? this.viewportPaddingFraction,
-        zoomQuantizationStep: zoomQuantizationStep ?? this.zoomQuantizationStep,
-        minimumPointsPerCluster:
-            minimumPointsPerCluster ?? this.minimumPointsPerCluster,
-        maximumMarkerCount: clearMaximumMarkerCount
-            ? null
-            : maximumMarkerCount ?? this.maximumMarkerCount,
-        clusterPositionStrategy:
-            clusterPositionStrategy ?? this.clusterPositionStrategy,
-      );
+    double? maximumClusterZoom,
+    bool clearMaximumClusterZoom = false,
+  }) => ClusteringConfiguration(
+    clusterRadiusPixels: clusterRadiusPixels ?? this.clusterRadiusPixels,
+    viewportPaddingFraction:
+        viewportPaddingFraction ?? this.viewportPaddingFraction,
+    zoomQuantizationStep: zoomQuantizationStep ?? this.zoomQuantizationStep,
+    minimumPointsPerCluster:
+        minimumPointsPerCluster ?? this.minimumPointsPerCluster,
+    maximumMarkerCount: clearMaximumMarkerCount
+        ? null
+        : maximumMarkerCount ?? this.maximumMarkerCount,
+    clusterPositionStrategy:
+        clusterPositionStrategy ?? this.clusterPositionStrategy,
+    maximumClusterZoom: clearMaximumClusterZoom
+        ? null
+        : maximumClusterZoom ?? this.maximumClusterZoom,
+  );
 
   /// [zoom] snapped to [zoomQuantizationStep].
   ///
@@ -136,24 +147,28 @@ final class ClusteringConfiguration {
           other.zoomQuantizationStep == zoomQuantizationStep &&
           other.minimumPointsPerCluster == minimumPointsPerCluster &&
           other.maximumMarkerCount == maximumMarkerCount &&
-          other.clusterPositionStrategy == clusterPositionStrategy;
+          other.clusterPositionStrategy == clusterPositionStrategy &&
+          other.maximumClusterZoom == maximumClusterZoom;
 
   @override
   int get hashCode => Object.hash(
-        clusterRadiusPixels,
-        viewportPaddingFraction,
-        zoomQuantizationStep,
-        minimumPointsPerCluster,
-        maximumMarkerCount,
-        clusterPositionStrategy,
-      );
+    clusterRadiusPixels,
+    viewportPaddingFraction,
+    zoomQuantizationStep,
+    minimumPointsPerCluster,
+    maximumMarkerCount,
+    clusterPositionStrategy,
+    maximumClusterZoom,
+  );
 
   @override
-  String toString() => 'ClusteringConfiguration('
+  String toString() =>
+      'ClusteringConfiguration('
       'radius ${clusterRadiusPixels}px, '
       'padding $viewportPaddingFraction, '
       'zoomStep $zoomQuantizationStep, '
       'minPoints $minimumPointsPerCluster, '
       'maxMarkers $maximumMarkerCount, '
-      '$clusterPositionStrategy)';
+      '$clusterPositionStrategy, '
+      'maxZoom $maximumClusterZoom)';
 }

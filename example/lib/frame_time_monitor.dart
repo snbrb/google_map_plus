@@ -42,9 +42,7 @@ final class FrameTimeMonitor extends ChangeNotifier {
 
   void _onTimings(List<ui.FrameTiming> timings) {
     for (final timing in timings) {
-      _recentMilliseconds.add(
-        timing.totalSpan.inMicroseconds / 1000.0,
-      );
+      _recentMilliseconds.add(timing.totalSpan.inMicroseconds / 1000.0);
     }
     while (_recentMilliseconds.length > _sampleCount) {
       _recentMilliseconds.removeAt(0);

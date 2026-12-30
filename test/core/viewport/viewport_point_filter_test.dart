@@ -8,9 +8,9 @@ void main() {
   const filter = ViewportPointFilter();
 
   ({Float64List x, Float64List y}) arrays(List<List<double>> positions) => (
-        x: Float64List.fromList([for (final p in positions) p[0]]),
-        y: Float64List.fromList([for (final p in positions) p[1]]),
-      );
+    x: Float64List.fromList([for (final p in positions) p[0]]),
+    y: Float64List.fromList([for (final p in positions) p[1]]),
+  );
 
   group('selectIndices', () {
     test('returns only the points inside the bounds', () {
@@ -24,8 +24,11 @@ void main() {
       ]);
       const bounds = MapBounds(minX: 0.2, minY: 0.2, maxX: 0.8, maxY: 0.8);
 
-      final selected =
-          filter.selectIndices(mapX: points.x, mapY: points.y, bounds: bounds);
+      final selected = filter.selectIndices(
+        mapX: points.x,
+        mapY: points.y,
+        bounds: bounds,
+      );
 
       expect(selected, <int>[1, 2]);
     });
@@ -58,8 +61,11 @@ void main() {
       ]);
       const bounds = MapBounds(minX: 0.2, minY: 0.2, maxX: 0.8, maxY: 0.8);
 
-      final selected =
-          filter.selectIndices(mapX: points.x, mapY: points.y, bounds: bounds);
+      final selected = filter.selectIndices(
+        mapX: points.x,
+        mapY: points.y,
+        bounds: bounds,
+      );
 
       expect(selected, <int>[0, 1, 2, 3, 4, 5]);
     });
@@ -71,8 +77,11 @@ void main() {
       ]);
       const bounds = MapBounds(minX: 0.4, minY: 0.4, maxX: 0.6, maxY: 0.6);
 
-      final selected =
-          filter.selectIndices(mapX: points.x, mapY: points.y, bounds: bounds);
+      final selected = filter.selectIndices(
+        mapX: points.x,
+        mapY: points.y,
+        bounds: bounds,
+      );
 
       expect(selected, isEmpty);
     });

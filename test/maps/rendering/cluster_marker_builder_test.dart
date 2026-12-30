@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_map_plus/google_map_plus.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../support/point_generator.dart';
 
@@ -30,8 +29,9 @@ void main() {
     required double zoom,
     int count = 6000,
   }) {
-    final dataset =
-        ClusterDataset<int>.fromPoints(generatePoints(count: count));
+    final dataset = ClusterDataset<int>.fromPoints(
+      generatePoints(count: count),
+    );
     return engine.cluster<int>(
       dataset: dataset,
       index: LinearPointIndex(dataset),
@@ -235,8 +235,9 @@ void main() {
     const calculator = ClusterDiffCalculator();
 
     ClusteringResult<int> clusterVaried({required double zoom}) {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 8000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 8000),
+      );
       return engine.cluster<int>(
         dataset: dataset,
         index: LinearPointIndex(dataset),
@@ -311,10 +312,7 @@ void main() {
         devicePixelRatio: 2,
       );
       final incremental = await builder.applyDiff(
-        calculator.calculateDifference(
-          previous: previous,
-          current: current,
-        ),
+        calculator.calculateDifference(previous: previous, current: current),
         previousMarkers: previousMarkers,
         devicePixelRatio: 2,
       );
@@ -336,23 +334,26 @@ void main() {
         iconCache: ClusterIconCache(painter: painter),
       );
 
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 8000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 8000),
+      );
       final index = LinearPointIndex(dataset);
       ClusteringResult<int> at(double latitude) => engine.cluster<int>(
-            dataset: dataset,
-            index: index,
-            viewport: GeoViewport(
-              southWest: GeoCoordinate(latitude - 0.5, -0.6278),
-              northEast: GeoCoordinate(latitude + 0.5, 0.3722),
-              zoom: 11,
-            ),
-          );
+        dataset: dataset,
+        index: index,
+        viewport: GeoViewport(
+          southWest: GeoCoordinate(latitude - 0.5, -0.6278),
+          northEast: GeoCoordinate(latitude + 0.5, 0.3722),
+          zoom: 11,
+        ),
+      );
 
       final previous = at(51.5074);
       final current = at(51.5124);
-      final previousMarkers =
-          await builder.buildMarkers(previous.entries, devicePixelRatio: 2);
+      final previousMarkers = await builder.buildMarkers(
+        previous.entries,
+        devicePixelRatio: 2,
+      );
 
       final diff = calculator.calculateDifference(
         previous: previous,
@@ -408,8 +409,9 @@ void main() {
   group('tap callbacks', () {
     test('are absent unless supplied', () async {
       final result = clusterLondon(zoom: 11);
-      final markers = await DefaultClusterMarkerBuilder<int>(iconCache: cache)
-          .buildMarkers(result.entries, devicePixelRatio: 2);
+      final markers = await DefaultClusterMarkerBuilder<int>(
+        iconCache: cache,
+      ).buildMarkers(result.entries, devicePixelRatio: 2);
 
       expect(markers.every((marker) => marker.onTap == null), isTrue);
     });
@@ -423,8 +425,9 @@ void main() {
         onClusterTap: (cluster) => tapped = cluster,
       ).buildMarkers(result.entries, devicePixelRatio: 2);
 
-      final clusterEntry =
-          result.entries.firstWhere((entry) => entry.isCluster);
+      final clusterEntry = result.entries.firstWhere(
+        (entry) => entry.isCluster,
+      );
       final marker = markers.firstWhere(
         (marker) => marker.markerId.value == clusterEntry.id,
       );
@@ -446,8 +449,9 @@ void main() {
         onPointTap: (point) => tapped = point,
       ).buildMarkers(result.entries, devicePixelRatio: 2);
 
-      final singleEntry =
-          result.entries.firstWhere((entry) => !entry.isCluster);
+      final singleEntry = result.entries.firstWhere(
+        (entry) => !entry.isCluster,
+      );
       markers
           .firstWhere((marker) => marker.markerId.value == singleEntry.id)
           .onTap!();

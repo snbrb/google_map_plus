@@ -50,13 +50,12 @@ final class UnlimitedBudgetPolicy implements MarkerBudgetPolicy {
     required SpatialPointIndex index,
     required GeoViewport viewport,
     ClusteringConfiguration configuration = const ClusteringConfiguration(),
-  }) =>
-      engine.cluster<T>(
-        dataset: dataset,
-        index: index,
-        viewport: viewport,
-        configuration: configuration,
-      );
+  }) => engine.cluster<T>(
+    dataset: dataset,
+    index: index,
+    viewport: viewport,
+    configuration: configuration,
+  );
 }
 
 /// Brings the marker count within budget by clustering again with a larger
@@ -92,8 +91,8 @@ final class AdaptiveRadiusBudgetPolicy implements MarkerBudgetPolicy {
   const AdaptiveRadiusBudgetPolicy({
     this.growthFactor = 1.5,
     this.maximumAttempts = 4,
-  })  : assert(growthFactor > 1, 'The radius has to actually grow.'),
-        assert(maximumAttempts >= 0, 'Attempts cannot be negative.');
+  }) : assert(growthFactor > 1, 'The radius has to actually grow.'),
+       assert(maximumAttempts >= 0, 'Attempts cannot be negative.');
 
   /// How much larger the clustering radius gets on each retry.
   final double growthFactor;

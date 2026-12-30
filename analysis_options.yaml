@@ -7,6 +7,7 @@ analyzer:
     strict-raw-types: true
   exclude:
     - example/**
+    - build/**
 
 linter:
   rules:

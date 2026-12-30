@@ -19,8 +19,8 @@ import 'spatial_point_index.dart';
 final class LinearPointIndex implements SpatialPointIndex {
   /// Creates an index over [dataset]. Nothing is precomputed.
   LinearPointIndex(ClusterDataset<Object?> dataset)
-      : _mapX = dataset.mapX,
-        _mapY = dataset.mapY;
+    : _mapX = dataset.mapX,
+      _mapY = dataset.mapY;
 
   static const ViewportPointFilter _filter = ViewportPointFilter();
 

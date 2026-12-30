@@ -60,11 +60,7 @@ void main() {
   group('caching', () {
     test('draws once, however many times the same icon is asked for', () async {
       for (var request = 0; request < 100; request++) {
-        await cache.resolve(
-          pointCount: 42,
-          style: style,
-          devicePixelRatio: 2,
-        );
+        await cache.resolve(pointCount: 42, style: style, devicePixelRatio: 2);
       }
 
       expect(painter.paintCount, 1);
@@ -105,21 +101,23 @@ void main() {
 
     // The reason the rounding formatter exists: counts that look the same share
     // an icon, so a frame of wildly varying clusters still draws almost nothing.
-    test('a rounding label formatter collapses many counts onto one icon',
-        () async {
-      const rounded = ClusterIconStyle(labelFormatter: roundedClusterLabel);
-      for (var count = 10; count < 20; count++) {
-        await cache.resolve(
-          pointCount: count,
-          style: rounded,
-          devicePixelRatio: 2,
-        );
-      }
+    test(
+      'a rounding label formatter collapses many counts onto one icon',
+      () async {
+        const rounded = ClusterIconStyle(labelFormatter: roundedClusterLabel);
+        for (var count = 10; count < 20; count++) {
+          await cache.resolve(
+            pointCount: count,
+            style: rounded,
+            devicePixelRatio: 2,
+          );
+        }
 
-      expect(painter.requestedLabels, <String>['10+']);
-      expect(painter.paintCount, 1);
-      expect(cache.hitCount, 9);
-    });
+        expect(painter.requestedLabels, <String>['10+']);
+        expect(painter.paintCount, 1);
+        expect(cache.hitCount, 9);
+      },
+    );
   });
 
   group('concurrent requests', () {
@@ -170,8 +168,11 @@ void main() {
 
       final paintsBefore = painter.paintCount;
       await bounded.resolve(pointCount: 1, style: style, devicePixelRatio: 1);
-      expect(painter.paintCount, paintsBefore,
-          reason: '1 should still be held');
+      expect(
+        painter.paintCount,
+        paintsBefore,
+        reason: '1 should still be held',
+      );
 
       await bounded.resolve(pointCount: 2, style: style, devicePixelRatio: 1);
       expect(
@@ -221,6 +222,5 @@ final class _FailingPainter implements ClusterIconPainter {
     required ClusterIconTier tier,
     required ClusterIconStyle style,
     required double devicePixelRatio,
-  }) async =>
-      throw StateError('drawing failed');
+  }) async => throw StateError('drawing failed');
 }

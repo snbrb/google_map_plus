@@ -58,7 +58,8 @@ void main() {
     expect(
       violations,
       isEmpty,
-      reason: 'The clustering core must stay free of Flutter and Google Maps.\n'
+      reason:
+          'The clustering core must stay free of Flutter and Google Maps.\n'
           'Move the offending code into lib/src/maps instead.\n'
           '${violations.join('\n')}',
     );
@@ -79,7 +80,8 @@ void main() {
       expect(
         directive.contains("'src/core/"),
         isTrue,
-        reason: 'The core barrel must not reach outside lib/src/core: '
+        reason:
+            'The core barrel must not reach outside lib/src/core: '
             '$directive',
       );
     }

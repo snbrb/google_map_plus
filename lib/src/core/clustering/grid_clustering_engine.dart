@@ -59,9 +59,7 @@ import 'clustering_engine.dart';
 final class GridClusteringEngine implements ClusteringEngine {
   /// Creates an engine using [projection] to convert between the globe and the
   /// flat map.
-  const GridClusteringEngine({
-    this.projection = const WebMercatorProjection(),
-  });
+  const GridClusteringEngine({this.projection = const WebMercatorProjection()});
 
   /// The projection used for coordinate conversion.
   final MapProjection projection;
@@ -104,12 +102,13 @@ final class GridClusteringEngine implements ClusteringEngine {
     // emits the cells out in the margin, and those would still be partial. At
     // zoom 11 that was measured as a ten-pixel jump when a marker near the
     // screen edge was recomputed.
-    final emitBounds = ViewportPaddingCalculator(
-      paddingFraction: configuration.viewportPaddingFraction,
-    ).expand(
-      MapBounds.fromViewport(viewport, projection),
-      minimumPadding: cellSizeOnMap,
-    );
+    final emitBounds =
+        ViewportPaddingCalculator(
+          paddingFraction: configuration.viewportPaddingFraction,
+        ).expand(
+          MapBounds.fromViewport(viewport, projection),
+          minimumPadding: cellSizeOnMap,
+        );
     final filterBounds = emitBounds.expanded(
       byX: cellSizeOnMap,
       byY: cellSizeOnMap,
@@ -151,6 +150,9 @@ final class GridClusteringEngine implements ClusteringEngine {
         cell: cell,
         dataset: dataset,
         configuration: configuration,
+        clusteringEnabled:
+            configuration.maximumClusterZoom == null ||
+            viewport.zoom < configuration.maximumClusterZoom!,
         cellSizeOnMap: cellSizeOnMap,
         zoomBand: zoomBand,
         into: entries,
@@ -234,19 +236,22 @@ final class GridClusteringEngine implements ClusteringEngine {
     required _CellAccumulator cell,
     required ClusterDataset<T> dataset,
     required ClusteringConfiguration configuration,
+    required bool clusteringEnabled,
     required double cellSizeOnMap,
     required double zoomBand,
     required List<ClusterEntry<T>> into,
   }) {
-    if (cell.pointCount < configuration.minimumPointsPerCluster) {
+    if (!clusteringEnabled ||
+        cell.pointCount < configuration.minimumPointsPerCluster) {
       // Too few to be worth a cluster, so each one gets its own marker.
       for (final pointIndex in cell.memberIndices) {
         into.add(
           SinglePointEntry<T>(
             point: dataset.pointAt(pointIndex),
             datasetIndex: pointIndex,
-            position:
-                projection.toGeoCoordinate(dataset.positionAt(pointIndex)),
+            position: projection.toGeoCoordinate(
+              dataset.positionAt(pointIndex),
+            ),
             mapPosition: dataset.positionAt(pointIndex),
           ),
         );
@@ -256,15 +261,17 @@ final class GridClusteringEngine implements ClusteringEngine {
 
     final mapPosition = switch (configuration.clusterPositionStrategy) {
       ClusterPositionStrategy.centroid => MapPosition(
-          cell.sumX / cell.pointCount,
-          cell.sumY / cell.pointCount,
-        ),
+        cell.sumX / cell.pointCount,
+        cell.sumY / cell.pointCount,
+      ),
       ClusterPositionStrategy.cellCentre => MapPosition(
-          (cell.cellX + 0.5) * cellSizeOnMap,
-          (cell.cellY + 0.5) * cellSizeOnMap,
-        ),
-      ClusterPositionStrategy.firstPoint =>
-        MapPosition(cell.firstX, cell.firstY),
+        (cell.cellX + 0.5) * cellSizeOnMap,
+        (cell.cellY + 0.5) * cellSizeOnMap,
+      ),
+      ClusterPositionStrategy.firstPoint => MapPosition(
+        cell.firstX,
+        cell.firstY,
+      ),
     };
 
     into.add(

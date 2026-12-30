@@ -84,7 +84,8 @@ void main() {
               expect(
                 padded.contains(x.clamp(0.0, 1.0), y.clamp(0.0, 1.0)),
                 isTrue,
-                reason: 'cell ($cellX, $cellY) corner ($x, $y) '
+                reason:
+                    'cell ($cellX, $cellY) corner ($x, $y) '
                     'escaped the padded bounds',
               );
             }

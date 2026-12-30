@@ -135,33 +135,30 @@ final class DefaultClusterMarkerBuilder<T> implements ClusterMarkerBuilder<T> {
     ClusterEntry<T> entry, {
     required double devicePixelRatio,
   }) async {
-    final position = LatLng(
-      entry.position.latitude,
-      entry.position.longitude,
-    );
+    final position = LatLng(entry.position.latitude, entry.position.longitude);
 
     return switch (entry) {
       SinglePointEntry<T>() => Marker(
-          // The entry's own id, so a marker that survives a camera change is
-          // recognised as the same marker rather than replaced.
-          markerId: MarkerId(entry.id),
-          position: position,
-          icon: pointIcon ?? BitmapDescriptor.defaultMarker,
-          onTap: onPointTap == null ? null : () => onPointTap!(entry),
-        ),
+        // The entry's own id, so a marker that survives a camera change is
+        // recognised as the same marker rather than replaced.
+        markerId: MarkerId(entry.id),
+        position: position,
+        icon: pointIcon ?? BitmapDescriptor.defaultMarker,
+        onTap: onPointTap == null ? null : () => onPointTap!(entry),
+      ),
       PointClusterEntry<T>() => Marker(
-          markerId: MarkerId(entry.id),
-          position: position,
-          icon: await iconCache.resolve(
-            pointCount: entry.pointCount,
-            style: style,
-            devicePixelRatio: devicePixelRatio,
-          ),
-          // Centred on its position: a cluster stands for an area, not for a
-          // pin stuck at a point.
-          anchor: const Offset(0.5, 0.5),
-          onTap: onClusterTap == null ? null : () => onClusterTap!(entry),
+        markerId: MarkerId(entry.id),
+        position: position,
+        icon: await iconCache.resolve(
+          pointCount: entry.pointCount,
+          style: style,
+          devicePixelRatio: devicePixelRatio,
         ),
+        // Centred on its position: a cluster stands for an area, not for a
+        // pin stuck at a point.
+        anchor: const Offset(0.5, 0.5),
+        onTap: onClusterTap == null ? null : () => onClusterTap!(entry),
+      ),
     };
   }
 }

@@ -61,14 +61,14 @@ final class MapClusterController<T> extends ChangeNotifier {
     ClusterMarkerBuilder<T>? markerBuilder,
     CameraChangeThrottle? throttle,
     double devicePixelRatio = 1,
-  })  : _configuration = configuration,
-        _engine = engine,
-        _budgetPolicy = budgetPolicy,
-        _indexSelector = indexSelector,
-        _diffCalculator = diffCalculator,
-        _markerBuilder = markerBuilder ?? DefaultClusterMarkerBuilder<T>(),
-        _throttle = throttle ?? CameraChangeThrottle(),
-        _devicePixelRatio = devicePixelRatio {
+  }) : _configuration = configuration,
+       _engine = engine,
+       _budgetPolicy = budgetPolicy,
+       _indexSelector = indexSelector,
+       _diffCalculator = diffCalculator,
+       _markerBuilder = markerBuilder ?? DefaultClusterMarkerBuilder<T>(),
+       _throttle = throttle ?? CameraChangeThrottle(),
+       _devicePixelRatio = devicePixelRatio {
     _adoptPoints(points);
   }
 
@@ -135,6 +135,12 @@ final class MapClusterController<T> extends ChangeNotifier {
     unawaited(refresh());
   }
 
+  /// Redraws every marker, for when the marker builder's appearance changed.
+  Future<void> rebuildMarkers() {
+    _mustRebuildEverything = true;
+    return refresh();
+  }
+
   /// Updates the pixel density icons are drawn at.
   void updateDevicePixelRatio(double devicePixelRatio) {
     if (devicePixelRatio == _devicePixelRatio) {
@@ -167,11 +173,19 @@ final class MapClusterController<T> extends ChangeNotifier {
 
   /// Disconnects from the map, so no further passes read from it.
   void detachMap() {
+    _layoutRetry?.cancel();
+    _sequence++;
     _mapController = null;
     _viewportResolver = null;
   }
 
   double? _lastKnownZoom;
+
+  /// The map reports an empty region until it has been laid out, and may send
+  /// no camera event afterwards, so the pass is retried a few times.
+  Timer? _layoutRetry;
+  int _layoutRetries = 0;
+  static const int _maximumLayoutRetries = 20;
 
   /// Handles a camera movement, subject to the throttle.
   ///
@@ -216,6 +230,11 @@ final class MapClusterController<T> extends ChangeNotifier {
       return null;
     }
     final region = await mapController.getVisibleRegion();
+    if (region.southwest == region.northeast) {
+      _scheduleLayoutRetry();
+      return null;
+    }
+    _layoutRetries = 0;
     final zoom = _lastKnownZoom ?? await mapController.getZoomLevel();
     return GeoViewport(
       southWest: GeoCoordinate(
@@ -230,6 +249,17 @@ final class MapClusterController<T> extends ChangeNotifier {
     );
   }
 
+  void _scheduleLayoutRetry() {
+    if (_isDisposed || _layoutRetries >= _maximumLayoutRetries) {
+      return;
+    }
+    _layoutRetries++;
+    _layoutRetry?.cancel();
+    _layoutRetry = Timer(const Duration(milliseconds: 100), () {
+      unawaited(_recompute());
+    });
+  }
+
   Future<void> _recompute() async {
     final resolver = _viewportResolver;
     if (resolver == null || _isDisposed) {
@@ -238,7 +268,23 @@ final class MapClusterController<T> extends ChangeNotifier {
 
     final sequence = ++_sequence;
 
-    final viewport = await resolver();
+    final GeoViewport? viewport;
+    try {
+      viewport = await resolver();
+    } on Object catch (error, stack) {
+      // A map torn down mid-request is expected; anything else is reported.
+      if (!_isDisposed && sequence == _sequence) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'google_map_plus',
+            context: ErrorDescription('while reading the visible region'),
+          ),
+        );
+      }
+      return;
+    }
     // Two guards, not one. The controller may have been disposed while the
     // viewport was resolving, and a newer pass may have started — publishing
     // either way would put stale markers on the map.
@@ -288,6 +334,7 @@ final class MapClusterController<T> extends ChangeNotifier {
     // Invalidates every pass currently in flight, so none of them notifies
     // after this point.
     _sequence++;
+    _layoutRetry?.cancel();
     _viewportResolver = null;
     _mapController = null;
     super.dispose();

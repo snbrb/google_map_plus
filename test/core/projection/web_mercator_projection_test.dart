@@ -54,8 +54,10 @@ void main() {
 
     for (final entry in goldens.entries) {
       test('${entry.key} projects to its known map position', () {
-        final position =
-            projection.toMapPosition(entry.value[0], entry.value[1]);
+        final position = projection.toMapPosition(
+          entry.value[0],
+          entry.value[1],
+        );
         expect(position.x, closeTo(entry.value[2], 1e-12));
         expect(position.y, closeTo(entry.value[3], 1e-12));
       });
@@ -95,7 +97,7 @@ void main() {
         89.9999,
         -89.9999,
         1000,
-        -1000
+        -1000,
       ]) {
         final position = projection.toMapPosition(latitude, 0);
         expect(position.y.isFinite, isTrue, reason: 'latitude $latitude');
@@ -121,10 +123,7 @@ void main() {
         projection.toMapPosition(0, -190).x,
         closeTo(projection.toMapPosition(0, 170).x, 1e-12),
       );
-      expect(
-        projection.toMapPosition(0, 540).x,
-        inInclusiveRange(0.0, 1.0),
-      );
+      expect(projection.toMapPosition(0, 540).x, inInclusiveRange(0.0, 1.0));
     });
   });
 
@@ -150,8 +149,9 @@ void main() {
     });
 
     test('the centre of the map is the origin', () {
-      final coordinate =
-          projection.toGeoCoordinate(const MapPosition(0.5, 0.5));
+      final coordinate = projection.toGeoCoordinate(
+        const MapPosition(0.5, 0.5),
+      );
       expect(coordinate.latitude, closeTo(0.0, 1e-12));
       expect(coordinate.longitude, closeTo(0.0, 1e-12));
     });

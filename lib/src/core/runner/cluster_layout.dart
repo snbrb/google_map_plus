@@ -147,8 +147,10 @@ final class ClusterLayout {
     final entries = <ClusterEntry<T>>[];
 
     for (var index = 0; index < entryCount; index++) {
-      final position =
-          MapPosition(positions[index * 2], positions[index * 2 + 1]);
+      final position = MapPosition(
+        positions[index * 2],
+        positions[index * 2 + 1],
+      );
       final start = memberOffsets[index];
       final end = memberOffsets[index + 1];
 

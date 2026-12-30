@@ -9,6 +9,8 @@
 /// neither Flutter nor Google Maps.
 library;
 
+export 'package:google_maps_flutter/google_maps_flutter.dart';
+
 export 'google_map_plus_core.dart';
 export 'src/maps/controller/camera_change_throttle.dart';
 export 'src/maps/controller/map_cluster_controller.dart';

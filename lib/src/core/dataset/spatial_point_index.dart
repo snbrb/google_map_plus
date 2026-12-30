@@ -11,8 +11,7 @@ import '../models/map_bounds.dart';
 /// looks at far fewer points but has to be constructed first.
 ///
 /// Both are provided, both satisfy this contract exactly, and the choice
-/// between them is made from measurements rather than intuition — see
-/// `benchmark/results.md`.
+/// between them is made from measurements rather than intuition.
 ///
 /// ## The contract
 ///

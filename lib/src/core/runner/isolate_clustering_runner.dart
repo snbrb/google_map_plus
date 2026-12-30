@@ -41,13 +41,11 @@ import 'clustering_runner.dart';
 ///
 /// Usually it is not. At 40,000 points a synchronous pass takes a few hundred
 /// microseconds, and the round trip to another isolate costs more than that.
-/// See `benchmark/isolate_results.md` for where the crossover actually falls;
+/// Measure before reaching for it;
 /// [SynchronousClusteringRunner] remains the default for good reason.
 final class IsolateClusteringRunner<T> implements ClusteringRunner<T> {
   /// Creates a runner. The isolate is not spawned until the first call.
-  IsolateClusteringRunner({
-    this.projection = const WebMercatorProjection(),
-  });
+  IsolateClusteringRunner({this.projection = const WebMercatorProjection()});
 
   /// The projection used to rebind results. Must match the worker's, which is
   /// why the worker is told which one to use rather than choosing its own.
@@ -240,18 +238,18 @@ ClusteringConfiguration _decodeConfiguration(List<Object?> message, int at) =>
     );
 
 ClusterLayout _decodeLayout(List<Object?> message) => ClusterLayout(
-      positions: message[2]! as Float64List,
-      pointCounts: message[3]! as Int32List,
-      cellCoordinates: message[4]! as Int32List,
-      memberOffsets: message[5]! as Int32List,
-      memberIndices: message[6]! as Int32List,
-      zoomBand: message[7]! as double,
-      visiblePointCount: message[8]! as int,
-      totalPointCount: message[9]! as int,
-      appliedRadiusPixels: message[10]! as double,
-      wasTruncated: message[11]! as bool,
-      computeDuration: Duration(microseconds: message[12]! as int),
-    );
+  positions: message[2]! as Float64List,
+  pointCounts: message[3]! as Int32List,
+  cellCoordinates: message[4]! as Int32List,
+  memberOffsets: message[5]! as Int32List,
+  memberIndices: message[6]! as Int32List,
+  zoomBand: message[7]! as double,
+  visiblePointCount: message[8]! as int,
+  totalPointCount: message[9]! as int,
+  appliedRadiusPixels: message[10]! as double,
+  wasTruncated: message[11]! as bool,
+  computeDuration: Duration(microseconds: message[12]! as int),
+);
 
 /// The worker's entry point.
 ///

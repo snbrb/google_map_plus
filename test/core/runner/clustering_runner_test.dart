@@ -11,17 +11,17 @@ void main() {
     double longitude, {
     double span = 0.5,
     double zoom = 12,
-  }) =>
-      GeoViewport(
-        southWest: GeoCoordinate(latitude - span, longitude - span),
-        northEast: GeoCoordinate(latitude + span, longitude + span),
-        zoom: zoom,
-      );
+  }) => GeoViewport(
+    southWest: GeoCoordinate(latitude - span, longitude - span),
+    northEast: GeoCoordinate(latitude + span, longitude + span),
+    zoom: zoom,
+  );
 
   group('SynchronousClusteringRunner', () {
     test('matches calling the engine directly', () async {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 5000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 5000),
+      );
       final viewport = viewportAround(51.5074, -0.1278);
 
       final direct = const AdaptiveRadiusBudgetPolicy().apply<int>(
@@ -33,10 +33,7 @@ void main() {
 
       final runner = SynchronousClusteringRunner<int>();
       addTearDown(runner.dispose);
-      final viaRunner = await runner.run(
-        dataset: dataset,
-        viewport: viewport,
-      );
+      final viaRunner = await runner.run(dataset: dataset, viewport: viewport);
 
       expect(
         viaRunner.entries.map((entry) => entry.id),
@@ -49,8 +46,9 @@ void main() {
       addTearDown(runner.dispose);
 
       final first = ClusterDataset<int>.fromPoints(generatePoints(count: 3000));
-      final second =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 3000, seed: 5));
+      final second = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 3000, seed: 5),
+      );
       final viewport = viewportAround(51.5074, -0.1278);
 
       final a = await runner.run(dataset: first, viewport: viewport);
@@ -69,8 +67,9 @@ void main() {
 
   group('ClusterLayout round trip', () {
     test('rebinding reproduces the original result exactly', () {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 6000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 6000),
+      );
       const engine = GridClusteringEngine();
 
       for (final zoom in <double>[4, 8, 11, 14, 17]) {
@@ -80,8 +79,9 @@ void main() {
           viewport: viewportAround(51.5074, -0.1278, zoom: zoom),
         );
 
-        final rebound = ClusterLayout.fromResult<int>(original)
-            .bindTo<int>(dataset, projection);
+        final rebound = ClusterLayout.fromResult<int>(
+          original,
+        ).bindTo<int>(dataset, projection);
 
         expect(rebound.entries.length, original.entries.length);
         expect(rebound.zoomBand, original.zoomBand);
@@ -109,27 +109,30 @@ void main() {
       final dataset = ClusterDataset<int>.fromPoints(generatePoints(count: 10));
       final empty = ClusteringResult.empty<int>(appliedRadiusPixels: 120);
 
-      final rebound =
-          ClusterLayout.fromResult<int>(empty).bindTo<int>(dataset, projection);
+      final rebound = ClusterLayout.fromResult<int>(
+        empty,
+      ).bindTo<int>(dataset, projection);
 
       expect(rebound.entries, isEmpty);
     });
 
     test('carries a truncation warning through', () {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 8000));
-      final truncated =
-          const AdaptiveRadiusBudgetPolicy(maximumAttempts: 0).apply<int>(
-        engine: const GridClusteringEngine(),
-        dataset: dataset,
-        index: const SpatialIndexSelector().select(dataset),
-        viewport: viewportAround(51.5074, -0.1278, zoom: 14),
-        configuration: const ClusteringConfiguration(maximumMarkerCount: 5),
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 8000),
       );
+      final truncated = const AdaptiveRadiusBudgetPolicy(maximumAttempts: 0)
+          .apply<int>(
+            engine: const GridClusteringEngine(),
+            dataset: dataset,
+            index: const SpatialIndexSelector().select(dataset),
+            viewport: viewportAround(51.5074, -0.1278, zoom: 14),
+            configuration: const ClusteringConfiguration(maximumMarkerCount: 5),
+          );
       expect(truncated.wasTruncated, isTrue);
 
-      final rebound = ClusterLayout.fromResult<int>(truncated)
-          .bindTo<int>(dataset, projection);
+      final rebound = ClusterLayout.fromResult<int>(
+        truncated,
+      ).bindTo<int>(dataset, projection);
 
       expect(rebound.wasTruncated, isTrue);
       expect(rebound.entries, hasLength(5));
@@ -141,8 +144,9 @@ void main() {
   // coordinates, so it must not merely be close — it must be identical.
   group('IsolateClusteringRunner agrees with the synchronous runner', () {
     test('across zoom levels and viewports', () async {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 8000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 8000),
+      );
 
       final synchronous = SynchronousClusteringRunner<int>();
       final isolated = IsolateClusteringRunner<int>();
@@ -163,8 +167,10 @@ void main() {
       ];
 
       for (final viewport in viewports) {
-        final expected =
-            await synchronous.run(dataset: dataset, viewport: viewport);
+        final expected = await synchronous.run(
+          dataset: dataset,
+          viewport: viewport,
+        );
         final actual = await isolated.run(dataset: dataset, viewport: viewport);
 
         expect(
@@ -185,35 +191,39 @@ void main() {
       }
     });
 
-    test('members resolve to the caller objects, never the worker copies',
-        () async {
-      final points = generatePoints(count: 5000);
-      final dataset = ClusterDataset<int>.fromPoints(points);
-      final isolated = IsolateClusteringRunner<int>();
-      addTearDown(isolated.dispose);
+    test(
+      'members resolve to the caller objects, never the worker copies',
+      () async {
+        final points = generatePoints(count: 5000);
+        final dataset = ClusterDataset<int>.fromPoints(points);
+        final isolated = IsolateClusteringRunner<int>();
+        addTearDown(isolated.dispose);
 
-      final result = await isolated.run(
-        dataset: dataset,
-        viewport: viewportAround(51.5074, -0.1278, zoom: 11),
-      );
+        final result = await isolated.run(
+          dataset: dataset,
+          viewport: viewportAround(51.5074, -0.1278, zoom: 11),
+        );
 
-      final cluster = result.entries.firstWhere((entry) => entry.isCluster)
-          as PointClusterEntry<int>;
-      final members = cluster.points;
+        final cluster =
+            result.entries.firstWhere((entry) => entry.isCluster)
+                as PointClusterEntry<int>;
+        final members = cluster.points;
 
-      expect(members, hasLength(cluster.pointCount));
-      // The worker builds its own points with synthetic ids and no payload. If
-      // any of that leaked back, these would be wrong.
-      for (final member in members) {
-        expect(member.id, startsWith('p'));
-        expect(member.data, isNotNull);
-      }
-      expect(members.first, same(points[cluster.memberIndices.first]));
-    });
+        expect(members, hasLength(cluster.pointCount));
+        // The worker builds its own points with synthetic ids and no payload. If
+        // any of that leaked back, these would be wrong.
+        for (final member in members) {
+          expect(member.id, startsWith('p'));
+          expect(member.data, isNotNull);
+        }
+        expect(members.first, same(points[cluster.memberIndices.first]));
+      },
+    );
 
     test('honours a configuration change', () async {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 8000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 8000),
+      );
       final isolated = IsolateClusteringRunner<int>();
       addTearDown(isolated.dispose);
       final viewport = viewportAround(51.5074, -0.1278, zoom: 13);
@@ -238,8 +248,9 @@ void main() {
       final viewport = viewportAround(51.5074, -0.1278, zoom: 11);
 
       final first = ClusterDataset<int>.fromPoints(generatePoints(count: 2000));
-      final second =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 9000, seed: 3));
+      final second = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 9000, seed: 3),
+      );
 
       final a = await isolated.run(dataset: first, viewport: viewport);
       final b = await isolated.run(dataset: second, viewport: viewport);
@@ -260,8 +271,9 @@ void main() {
     });
 
     test('concurrent requests all resolve, and to the right answers', () async {
-      final dataset =
-          ClusterDataset<int>.fromPoints(generatePoints(count: 4000));
+      final dataset = ClusterDataset<int>.fromPoints(
+        generatePoints(count: 4000),
+      );
       final isolated = IsolateClusteringRunner<int>();
       final synchronous = SynchronousClusteringRunner<int>();
       addTearDown(isolated.dispose);

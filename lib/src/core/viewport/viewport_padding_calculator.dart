@@ -34,10 +34,10 @@ final class ViewportPaddingCalculator {
   /// Creates a calculator that pads by [paddingFraction] of the viewport's own
   /// size, subject to the minimum passed to [expand].
   const ViewportPaddingCalculator({this.paddingFraction = 0.2})
-      : assert(
-          paddingFraction >= 0,
-          'paddingFraction cannot be negative; that would shrink the viewport.',
-        );
+    : assert(
+        paddingFraction >= 0,
+        'paddingFraction cannot be negative; that would shrink the viewport.',
+      );
 
   /// How much of the viewport's own width and height to add on every side.
   ///
@@ -52,10 +52,14 @@ final class ViewportPaddingCalculator {
   /// clustering grid's cell size. See the class documentation for why that
   /// floor is load-bearing rather than a nicety.
   MapBounds expand(MapBounds bounds, {required double minimumPadding}) {
-    final horizontalPadding =
-        math.max(bounds.width * paddingFraction, minimumPadding);
-    final verticalPadding =
-        math.max(bounds.height * paddingFraction, minimumPadding);
+    final horizontalPadding = math.max(
+      bounds.width * paddingFraction,
+      minimumPadding,
+    );
+    final verticalPadding = math.max(
+      bounds.height * paddingFraction,
+      minimumPadding,
+    );
     return bounds.expanded(byX: horizontalPadding, byY: verticalPadding);
   }
 }

@@ -51,8 +51,8 @@ final class ClusterIconTier {
     required this.fillColor,
     required this.labelColor,
     this.labelFontSize,
-  })  : assert(minimumPointCount >= 0, 'A tier cannot start below zero.'),
-        assert(diameter > 0, 'A marker needs a size.');
+  }) : assert(minimumPointCount >= 0, 'A tier cannot start below zero.'),
+       assert(diameter > 0, 'A marker needs a size.');
 
   /// The smallest cluster this tier applies to.
   final int minimumPointCount;
@@ -84,12 +84,12 @@ final class ClusterIconTier {
 
   @override
   int get hashCode => Object.hash(
-        minimumPointCount,
-        diameter,
-        fillColor,
-        labelColor,
-        labelFontSize,
-      );
+    minimumPointCount,
+    diameter,
+    fillColor,
+    labelColor,
+    labelFontSize,
+  );
 
   @override
   String toString() => 'ClusterIconTier($minimumPointCount+, ${diameter}px)';
@@ -111,8 +111,8 @@ final class ClusterIconStyle {
     this.fontFamily,
     this.fontWeight = FontWeight.w600,
     this.labelFormatter = exactClusterLabel,
-  })  : assert(borderWidth >= 0, 'A border cannot be negative.'),
-        assert(shadowWidth >= 0, 'A shadow cannot be negative.');
+  }) : assert(borderWidth >= 0, 'A border cannot be negative.'),
+       assert(shadowWidth >= 0, 'A shadow cannot be negative.');
 
   /// A neutral four-band scale, smallest first.
   static const List<ClusterIconTier> defaultTiers = <ClusterIconTier>[
@@ -207,15 +207,15 @@ final class ClusterIconStyle {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(tiers),
-        borderColor,
-        borderWidth,
-        shadowColor,
-        shadowWidth,
-        fontFamily,
-        fontWeight,
-        labelFormatter,
-      );
+    Object.hashAll(tiers),
+    borderColor,
+    borderWidth,
+    shadowColor,
+    shadowWidth,
+    fontFamily,
+    fontWeight,
+    labelFormatter,
+  );
 
   static bool _tiersEqual(List<ClusterIconTier> a, List<ClusterIconTier> b) {
     if (identical(a, b)) {

@@ -11,8 +11,10 @@ void main() {
 
     test('compares by value', () {
       expect(const GeoCoordinate(1, 2), const GeoCoordinate(1, 2));
-      expect(const GeoCoordinate(1, 2).hashCode,
-          const GeoCoordinate(1, 2).hashCode);
+      expect(
+        const GeoCoordinate(1, 2).hashCode,
+        const GeoCoordinate(1, 2).hashCode,
+      );
       expect(const GeoCoordinate(1, 2), isNot(const GeoCoordinate(2, 1)));
     });
   });
@@ -20,10 +22,14 @@ void main() {
   group('MapPosition', () {
     test('compares by value', () {
       expect(const MapPosition(0.25, 0.75), const MapPosition(0.25, 0.75));
-      expect(const MapPosition(0.25, 0.75).hashCode,
-          const MapPosition(0.25, 0.75).hashCode);
       expect(
-          const MapPosition(0.25, 0.75), isNot(const MapPosition(0.75, 0.25)));
+        const MapPosition(0.25, 0.75).hashCode,
+        const MapPosition(0.25, 0.75).hashCode,
+      );
+      expect(
+        const MapPosition(0.25, 0.75),
+        isNot(const MapPosition(0.75, 0.25)),
+      );
     });
   });
 }

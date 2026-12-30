@@ -36,8 +36,8 @@ final class ClusterIconCache {
   ClusterIconCache({
     ClusterIconPainter painter = const BubbleClusterIconPainter(),
     this.maximumEntries = 256,
-  })  : _painter = painter,
-        assert(maximumEntries > 0, 'A cache of nothing is not a cache.');
+  }) : _painter = painter,
+       assert(maximumEntries > 0, 'A cache of nothing is not a cache.');
 
   final ClusterIconPainter _painter;
 
@@ -91,10 +91,8 @@ final class ClusterIconCache {
           devicePixelRatio: devicePixelRatio,
         )
         .then(
-          (bytes) => BitmapDescriptor.bytes(
-            bytes,
-            imagePixelRatio: devicePixelRatio,
-          ),
+          (bytes) =>
+              BitmapDescriptor.bytes(bytes, imagePixelRatio: devicePixelRatio),
         );
 
     _entries[key] = pending;
@@ -110,7 +108,7 @@ final class ClusterIconCache {
     unawaited(
       pending.then<void>(
         (_) {},
-        onError: (Object _, StackTrace __) {
+        onError: (Object _, StackTrace _) {
           // Only if it is still this attempt: a later request may already have
           // replaced the entry after an eviction.
           if (identical(_entries[key], pending)) {

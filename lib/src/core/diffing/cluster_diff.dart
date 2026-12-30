@@ -18,7 +18,8 @@ final class ChangedClusterEntry<T> {
   bool get hasMoved => previous.mapPosition != current.mapPosition;
 
   @override
-  String toString() => 'ChangedClusterEntry(${current.id}: '
+  String toString() =>
+      'ChangedClusterEntry(${current.id}: '
       '${previous.pointCount} → ${current.pointCount})';
 }
 
@@ -57,11 +58,11 @@ final class ClusterDiff<T> {
 
   /// A diff describing no change at all.
   static ClusterDiff<T> empty<T>() => ClusterDiff<T>(
-        added: const [],
-        removed: const [],
-        updated: const [],
-        unchanged: const [],
-      );
+    added: const [],
+    removed: const [],
+    updated: const [],
+    unchanged: const [],
+  );
 
   /// Entries that were not in the previous result.
   final List<ClusterEntry<T>> added;
@@ -101,6 +102,7 @@ final class ClusterDiff<T> {
       currentEntryCount == 0 ? 1 : unchanged.length / currentEntryCount;
 
   @override
-  String toString() => 'ClusterDiff(+${added.length} -${removed.length} '
+  String toString() =>
+      'ClusterDiff(+${added.length} -${removed.length} '
       '~${updated.length} =${unchanged.length})';
 }

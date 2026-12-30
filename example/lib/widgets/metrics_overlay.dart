@@ -81,7 +81,7 @@ class MetricsOverlay extends StatelessWidget {
                     value: current == null
                         ? zoom.toStringAsFixed(1)
                         : '${zoom.toStringAsFixed(1)} / '
-                            '${current.zoomBand.toStringAsFixed(1)}',
+                              '${current.zoomBand.toStringAsFixed(1)}',
                   ),
                 ),
               ],
@@ -130,8 +130,9 @@ class MetricsOverlay extends StatelessWidget {
                     child: Text(
                       'Marker budget could not be met by widening the radius, '
                       'so some markers were dropped.',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.error),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
                     ),
                   ),
                 ],
@@ -192,13 +193,16 @@ class _Metric extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           value,
-          style: (emphasis
-                  ? theme.textTheme.titleLarge
-                  : theme.textTheme.titleSmall)
-              ?.copyWith(
-            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-            color: isWarning ? theme.colorScheme.error : null,
-          ),
+          style:
+              (emphasis
+                      ? theme.textTheme.titleLarge
+                      : theme.textTheme.titleSmall)
+                  ?.copyWith(
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                    color: isWarning ? theme.colorScheme.error : null,
+                  ),
         ),
       ],
     );

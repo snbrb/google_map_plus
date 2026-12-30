@@ -23,15 +23,14 @@ final class ClusteringResult<T> {
     double zoomBand = 0,
     int totalPointCount = 0,
     double appliedRadiusPixels = 0,
-  }) =>
-      ClusteringResult<T>(
-        entries: const [],
-        zoomBand: zoomBand,
-        visiblePointCount: 0,
-        totalPointCount: totalPointCount,
-        computeDuration: Duration.zero,
-        appliedRadiusPixels: appliedRadiusPixels,
-      );
+  }) => ClusteringResult<T>(
+    entries: const [],
+    zoomBand: zoomBand,
+    visiblePointCount: 0,
+    totalPointCount: totalPointCount,
+    computeDuration: Duration.zero,
+    appliedRadiusPixels: appliedRadiusPixels,
+  );
 
   /// The markers and clusters to draw, in a deterministic order.
   final List<ClusterEntry<T>> entries;
@@ -90,19 +89,19 @@ final class ClusteringResult<T> {
     Duration? computeDuration,
     double? appliedRadiusPixels,
     bool? wasTruncated,
-  }) =>
-      ClusteringResult<T>(
-        entries: entries ?? this.entries,
-        zoomBand: zoomBand,
-        visiblePointCount: visiblePointCount,
-        totalPointCount: totalPointCount,
-        computeDuration: computeDuration ?? this.computeDuration,
-        appliedRadiusPixels: appliedRadiusPixels ?? this.appliedRadiusPixels,
-        wasTruncated: wasTruncated ?? this.wasTruncated,
-      );
+  }) => ClusteringResult<T>(
+    entries: entries ?? this.entries,
+    zoomBand: zoomBand,
+    visiblePointCount: visiblePointCount,
+    totalPointCount: totalPointCount,
+    computeDuration: computeDuration ?? this.computeDuration,
+    appliedRadiusPixels: appliedRadiusPixels ?? this.appliedRadiusPixels,
+    wasTruncated: wasTruncated ?? this.wasTruncated,
+  );
 
   @override
-  String toString() => 'ClusteringResult(${entries.length} markers for '
+  String toString() =>
+      'ClusteringResult(${entries.length} markers for '
       '$visiblePointCount of $totalPointCount points, '
       'zoom band $zoomBand, '
       '${computeDuration.inMicroseconds}µs)';
