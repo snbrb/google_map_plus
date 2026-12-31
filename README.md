@@ -23,7 +23,7 @@ visibly jump about while the user pans.
 
 ```yaml
 dependencies:
-  google_map_plus: ^0.1.4
+  google_map_plus: ^0.1.5
 ```
 
 Rename `GoogleMap` to `GoogleMapPlus`. Every parameter stays the same.
@@ -46,6 +46,9 @@ That is the whole integration. `google_map_plus` re-exports
 * A marker with no close neighbours is drawn exactly as you made it, with its
   icon, info window and `onTap`.
 * Nearby markers become a numbered bubble. Tapping it zooms in.
+* Clusters slide apart and together as you zoom. Turn this off with
+  `animateClusters: false`. It is skipped for reduced motion, and above 300
+  markers on the map or 10,000 of yours in view.
 * Markers on the same spot, such as shops in one building, spread out around it
   when you tap their bubble. Tap the map or zoom to put them back.
 * From zoom 20 nothing else is clustered.

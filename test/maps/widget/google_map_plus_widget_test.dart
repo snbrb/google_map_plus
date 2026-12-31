@@ -352,4 +352,88 @@ void main() {
       expect(drawn(tester), hasLength(1));
     });
   });
+
+  group('splitting and merging', () {
+    // Two markers about 300 m apart: one bubble at zoom 11, two pins at 16.
+    Set<Marker> pair() => <Marker>{_marker('a'), _marker('b', lat: 51.503)};
+
+    Set<Marker> drawn(WidgetTester tester) =>
+        tester.widget<GoogleMap>(find.byType(GoogleMap)).markers;
+
+    /// Changes zoom and stops part of the way through any slide.
+    Future<void> zoomTo(WidgetTester tester, double zoom) async {
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.onCameraMove!(
+        CameraPosition(target: const LatLng(51.5, -0.1), zoom: zoom),
+      );
+      map.onCameraIdle!();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    double latitudeOf(WidgetTester tester, String id) => drawn(
+      tester,
+    ).singleWhere((m) => m.markerId.value == id).position.latitude;
+
+    testWidgets('slides pins out of a splitting cluster', (tester) async {
+      await show(
+        tester,
+        GoogleMapPlus(initialCameraPosition: _camera, markers: pair()),
+      );
+
+      await zoomTo(tester, 16);
+      expect(latitudeOf(tester, 'b'), inExclusiveRange(51.5015, 51.503));
+
+      await tester.pumpAndSettle();
+      expect(latitudeOf(tester, 'b'), 51.503);
+    });
+
+    testWidgets('slides pins into a new cluster, then drops them', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        GoogleMapPlus(initialCameraPosition: _camera, markers: pair()),
+      );
+      await zoomTo(tester, 16);
+      await tester.pumpAndSettle();
+
+      await zoomTo(tester, 11);
+      expect(drawn(tester), hasLength(3));
+      expect(latitudeOf(tester, 'b'), inExclusiveRange(51.5015, 51.503));
+
+      await tester.pumpAndSettle();
+      expect(drawn(tester), hasLength(1));
+    });
+
+    testWidgets('can be turned off', (tester) async {
+      await show(
+        tester,
+        GoogleMapPlus(
+          initialCameraPosition: _camera,
+          markers: pair(),
+          animateClusters: false,
+        ),
+      );
+
+      await zoomTo(tester, 16);
+      expect(latitudeOf(tester, 'b'), 51.503);
+    });
+
+    testWidgets('respects reduced motion', (tester) async {
+      await show(
+        tester,
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: GoogleMapPlus(initialCameraPosition: _camera, markers: pair()),
+        ),
+      );
+
+      await zoomTo(tester, 16);
+      expect(latitudeOf(tester, 'b'), 51.503);
+    });
+  });
 }

@@ -1,3 +1,8 @@
+## 0.1.5
+
+* `GoogleMapPlus` now slides clusters apart and together as the grouping
+  changes. Set `animateClusters: false` to turn this off.
+
 ## 0.1.4
 
 * Tapping a bubble of markers that share a spot now spreads them out, so each

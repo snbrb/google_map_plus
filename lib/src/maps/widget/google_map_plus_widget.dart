@@ -9,6 +9,7 @@ import '../../core/clustering/clustering_configuration.dart';
 import '../../core/models/cluster_point.dart';
 import '../controller/map_cluster_controller.dart';
 import '../rendering/cluster_icon_style.dart';
+import '../rendering/cluster_transition.dart';
 import '../rendering/marker_set_builder.dart';
 import '../rendering/marker_spread.dart';
 
@@ -30,6 +31,9 @@ typedef ClusterMarkersTapCallback =
 /// A marker with no close neighbours is drawn exactly as you made it. Nearby
 /// markers are replaced by a numbered bubble, and tapping it zooms in. If they
 /// are all on the same spot, tapping it spreads them out instead.
+///
+/// Clusters slide apart and together as the zoom changes; turn that off with
+/// [animateClusters].
 ///
 /// Markers that are draggable, invisible, or assigned to a `clusterManagerId`
 /// are never clustered.
@@ -88,6 +92,7 @@ class GoogleMapPlus extends StatefulWidget {
     this.clustering = const ClusteringConfiguration(),
     this.clusterStyle = const ClusterIconStyle(),
     this.onClusterTap,
+    this.animateClusters = true,
     super.key,
   }) : controller = null;
 
@@ -145,7 +150,8 @@ class GoogleMapPlus extends StatefulWidget {
   }) : markers = const <Marker>{},
        clustering = const ClusteringConfiguration(),
        clusterStyle = const ClusterIconStyle(),
-       onClusterTap = null;
+       onClusterTap = null,
+       animateClusters = false;
 
   /// The controller given to [GoogleMapPlus.controlled], otherwise null.
   final MapClusterController<Object?>? controller;
@@ -159,6 +165,12 @@ class GoogleMapPlus extends StatefulWidget {
   /// Replaces what happens when a cluster is tapped: zooming in, or spreading
   /// out markers that share a spot.
   final ClusterMarkersTapCallback? onClusterTap;
+
+  /// Whether clusters slide apart and together when the grouping changes.
+  ///
+  /// Skipped when the platform asks for reduced motion, or when so many markers
+  /// are on the map that redrawing them every frame would stutter.
+  final bool animateClusters;
 
   /// See `GoogleMap.initialCameraPosition`.
   final CameraPosition initialCameraPosition;
@@ -302,7 +314,26 @@ class GoogleMapPlus extends StatefulWidget {
   State<GoogleMapPlus> createState() => _GoogleMapPlusState();
 }
 
-class _GoogleMapPlusState extends State<GoogleMapPlus> {
+class _GoogleMapPlusState extends State<GoogleMapPlus>
+    with SingleTickerProviderStateMixin {
+  /// Above this many markers, redrawing them every frame costs too much.
+  static const int _maximumAnimatedMarkers = 300;
+
+  /// Above this many of the caller's markers, working out where each one went
+  /// takes long enough to drop a frame.
+  static const int _maximumAnimatedMembers = 10000;
+
+  late final AnimationController _transition = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+  )..addListener(() => setState(() {}));
+
+  MarkerSetBuilder? _builder;
+
+  /// What was last drawn, to animate the next change from.
+  Map<MarkerId, DrawnMarker> _drawn = const <MarkerId, DrawnMarker>{};
+  List<MarkerMove> _moves = const <MarkerMove>[];
+
   /// Set only when this widget made the controller, and so must dispose it.
   MapClusterController<Marker>? _ownController;
   GoogleMapController? _mapController;
@@ -332,14 +363,16 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
 
   void _createOwnController() {
     _partitionMarkers();
+    final builder = MarkerSetBuilder(
+      style: () => widget.clusterStyle,
+      markerType: () => widget.markerType,
+      onClusterTap: _handleClusterTap,
+    );
+    _builder = builder;
     _ownController = MapClusterController<Marker>(
       points: _toPoints(),
       configuration: widget.clustering,
-      markerBuilder: MarkerSetBuilder(
-        style: () => widget.clusterStyle,
-        markerType: () => widget.markerType,
-        onClusterTap: _handleClusterTap,
-      ),
+      markerBuilder: builder,
     );
   }
 
@@ -380,6 +413,8 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
       _ownController?.dispose();
       _ownController = null;
       _spread = const <MarkerId>[];
+      _stopTransition();
+      _drawn = const <MarkerId, DrawnMarker>{};
       if (widget.controller == null) {
         _createOwnController();
       }
@@ -426,6 +461,7 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
 
   @override
   void dispose() {
+    _transition.dispose();
     _controller
       ..removeListener(_onControllerChanged)
       ..detachMap();
@@ -435,8 +471,83 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
 
   void _onControllerChanged() {
     if (mounted) {
+      _animateChange();
       setState(() {});
     }
+  }
+
+  void _stopTransition() {
+    _transition.stop();
+    _moves = const <MarkerMove>[];
+  }
+
+  /// Starts sliding from what is on the map now to what is about to be.
+  void _animateChange() {
+    if (_ownController == null || !widget.animateClusters) {
+      _stopTransition();
+      _drawn = const <MarkerId, DrawnMarker>{};
+      return;
+    }
+    final next = <MarkerId, DrawnMarker>{
+      for (final marker in _visibleMarkers)
+        if (_builder!.membersOf(marker) case (final count, final members))
+          marker.markerId: DrawnMarker(marker, count, members)
+        else
+          marker.markerId: DrawnMarker(marker, 1, () => [marker.markerId]),
+    };
+    // A change that arrives mid-slide starts from where things have got to.
+    final previous = <MarkerId, DrawnMarker>{..._drawn};
+    for (final move in _moves) {
+      final id = move.marker.markerId;
+      final known = previous[id];
+      if (known != null) {
+        previous[id] = DrawnMarker(
+          known.marker.copyWith(positionParam: move.at(_progress)),
+          known.count,
+          known.members,
+        );
+      }
+    }
+    _drawn = next;
+
+    if (MediaQuery.disableAnimationsOf(context) ||
+        next.length > _maximumAnimatedMarkers ||
+        _membersIn(next) > _maximumAnimatedMembers) {
+      _stopTransition();
+      return;
+    }
+    final moves = planTransition(previous, next);
+    // Nothing to move, as after a pan: leave any slide in progress to finish.
+    if (moves.isEmpty && _moves.every((move) => _stillValid(move, next))) {
+      return;
+    }
+    _moves = moves;
+    unawaited(_transition.forward(from: 0));
+  }
+
+  int _membersIn(Map<MarkerId, DrawnMarker> frame) =>
+      frame.values.fold(0, (total, drawn) => total + drawn.count);
+
+  bool _stillValid(MarkerMove move, Map<MarkerId, DrawnMarker> next) =>
+      next.containsKey(move.marker.markerId) != move.isLeaving;
+
+  double get _progress => Curves.easeOut.transform(_transition.value);
+
+  /// [markers] as they look part of the way through the slide.
+  Set<Marker> _inMotion(Set<Marker> markers) {
+    final moving = <MarkerId, MarkerMove>{
+      for (final move in _moves) move.marker.markerId: move,
+    };
+    return <Marker>{
+      for (final marker in markers)
+        if (moving[marker.markerId] case final move?)
+          marker.copyWith(positionParam: move.at(_progress))
+        else
+          marker,
+      for (final move in _moves)
+        if (move.isLeaving)
+          move.marker.copyWith(positionParam: move.at(_progress)),
+    };
   }
 
   void _attach() {
@@ -567,6 +678,9 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
   @override
   Widget build(BuildContext context) {
     var markers = _visibleMarkers;
+    if (_transition.isAnimating) {
+      markers = _inMotion(markers);
+    }
     var polylines = widget.polylines;
     final spread = _spreadMarkers;
     if (spread.isNotEmpty) {

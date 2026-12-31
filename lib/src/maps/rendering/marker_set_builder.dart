@@ -27,6 +27,14 @@ final class MarkerSetBuilder implements ClusterMarkerBuilder<Marker> {
 
   final ClusterIconCache _iconCache;
 
+  // Held against the marker objects, so it is forgotten along with them.
+  final Expando<(int, Iterable<MarkerId> Function())> _members =
+      Expando<(int, Iterable<MarkerId> Function())>();
+
+  /// How many markers the bubble [marker] stands for, and their ids.
+  (int, Iterable<MarkerId> Function())? membersOf(Marker marker) =>
+      _members[marker];
+
   // Read through functions so the widget can change them without replacing the
   // controller that owns this builder.
   /// The current bubble appearance.
@@ -113,7 +121,7 @@ final class MarkerSetBuilder implements ClusterMarkerBuilder<Marker> {
     );
     void onTap() => onClusterTap(position, members());
     const anchor = Offset(0.5, 0.5);
-    return markerType() == GoogleMapMarkerType.advancedMarker
+    final marker = markerType() == GoogleMapMarkerType.advancedMarker
         ? AdvancedMarker(
             markerId: markerId,
             position: position,
@@ -128,5 +136,10 @@ final class MarkerSetBuilder implements ClusterMarkerBuilder<Marker> {
             anchor: anchor,
             onTap: onTap,
           );
+    _members[marker] = (
+      pointCount,
+      () => members().map((member) => member.markerId),
+    );
+    return marker;
   }
 }
