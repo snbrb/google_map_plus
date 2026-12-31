@@ -10,6 +10,7 @@ import '../../core/models/cluster_point.dart';
 import '../controller/map_cluster_controller.dart';
 import '../rendering/cluster_icon_style.dart';
 import '../rendering/marker_set_builder.dart';
+import '../rendering/marker_spread.dart';
 
 /// Called when a cluster is tapped, with the markers it stands for.
 typedef ClusterMarkersTapCallback =
@@ -27,7 +28,8 @@ typedef ClusterMarkersTapCallback =
 /// ```
 ///
 /// A marker with no close neighbours is drawn exactly as you made it. Nearby
-/// markers are replaced by a numbered bubble, and tapping it zooms in.
+/// markers are replaced by a numbered bubble, and tapping it zooms in. If they
+/// are all on the same spot, tapping it spreads them out instead.
 ///
 /// Markers that are draggable, invisible, or assigned to a `clusterManagerId`
 /// are never clustered.
@@ -154,7 +156,8 @@ class GoogleMapPlus extends StatefulWidget {
   /// How cluster bubbles look.
   final ClusterIconStyle clusterStyle;
 
-  /// Replaces the default zoom-in when a cluster is tapped.
+  /// Replaces what happens when a cluster is tapped: zooming in, or spreading
+  /// out markers that share a spot.
   final ClusterMarkersTapCallback? onClusterTap;
 
   /// See `GoogleMap.initialCameraPosition`.
@@ -311,6 +314,10 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
   /// Markers handed to the map as they are.
   Set<Marker> _passThrough = const <Marker>{};
 
+  /// The markers on one spot that are currently spread out, if any.
+  List<MarkerId> _spread = const <MarkerId>[];
+  double _spreadZoom = 0;
+
   MapClusterController<Object?> get _controller =>
       widget.controller ?? _ownController!;
 
@@ -372,6 +379,7 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
         ..detachMap();
       _ownController?.dispose();
       _ownController = null;
+      _spread = const <MarkerId>[];
       if (widget.controller == null) {
         _createOwnController();
       }
@@ -398,6 +406,7 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
         );
     final controller = _ownController!;
     if (moved) {
+      _spread = const <MarkerId>[];
       controller.setPoints(_toPoints());
     }
     controller.updateConfiguration(widget.clustering);
@@ -451,8 +460,23 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
 
   void _handleCameraMove(CameraPosition position) {
     _zoom = position.zoom;
+    // The spread is laid out in screen pixels, so it does not survive a zoom.
+    if ((position.zoom - _spreadZoom).abs() > 0.5) {
+      _collapse();
+    }
     _controller.handleCameraMove(position);
     widget.onCameraMove?.call(position);
+  }
+
+  void _collapse() {
+    if (_spread.isNotEmpty) {
+      setState(() => _spread = const <MarkerId>[]);
+    }
+  }
+
+  void _handleTap(LatLng position) {
+    _collapse();
+    widget.onTap?.call(position);
   }
 
   void _handleCameraIdle() {
@@ -470,6 +494,14 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
       return;
     }
     final zoom = _zoom ?? widget.initialCameraPosition.zoom;
+    if (shareASpot(latest)) {
+      setState(() {
+        _spread = [for (final marker in latest) marker.markerId];
+        _spreadZoom = zoom;
+      });
+      return;
+    }
+    _collapse();
     unawaited(
       _mapController?.animateCamera(
         CameraUpdate.newLatLngZoom(position, zoom + 2),
@@ -497,9 +529,50 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
     return markers;
   }
 
+  /// The spread markers, in the order they were spread.
+  List<Marker> get _spreadMarkers => <Marker>[
+    for (final id in _spread) ?_clusterable[id],
+  ];
+
+  /// Swaps the bubble on the spread spot for its markers, fanned out around it.
+  Set<Marker> _spreadOut(Set<Marker> markers, List<Marker> spread) {
+    final centre = spread.first.position;
+    final positions = spreadAround(centre, spread.length, _spreadZoom);
+    return <Marker>{
+      for (final marker in markers)
+        if (!_spread.contains(marker.markerId) &&
+            !(marker.markerId.value.startsWith(clusterMarkerIdPrefix) &&
+                spotOf(marker.position) == spotOf(centre)))
+          marker,
+      for (var i = 0; i < spread.length; i++)
+        spread[i].copyWith(positionParam: positions[i]),
+    };
+  }
+
+  /// A line from each spread marker back to where it really is.
+  Set<Polyline> _spreadLegs(List<Marker> spread) {
+    final centre = spread.first.position;
+    final positions = spreadAround(centre, spread.length, _spreadZoom);
+    return <Polyline>{
+      for (var i = 0; i < spread.length; i++)
+        Polyline(
+          polylineId: PolylineId('gmap_plus_leg:$i'),
+          points: <LatLng>[centre, positions[i]],
+          color: const Color(0xFF607D8B),
+          width: 2,
+        ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
-    final markers = _visibleMarkers;
+    var markers = _visibleMarkers;
+    var polylines = widget.polylines;
+    final spread = _spreadMarkers;
+    if (spread.isNotEmpty) {
+      markers = _spreadOut(markers, spread);
+      polylines = <Polyline>{...polylines, ..._spreadLegs(spread)};
+    }
     return GoogleMap(
       initialCameraPosition: widget.initialCameraPosition,
       style: widget.style,
@@ -532,7 +605,7 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
       buildingsEnabled: widget.buildingsEnabled,
       markers: markers,
       polygons: widget.polygons,
-      polylines: widget.polylines,
+      polylines: polylines,
       circles: widget.circles,
       clusterManagers: widget.clusterManagers,
       heatmaps: widget.heatmaps,
@@ -541,7 +614,7 @@ class _GoogleMapPlusState extends State<GoogleMapPlus> {
       groundOverlays: widget.groundOverlays,
       onCameraMove: _handleCameraMove,
       onCameraIdle: _handleCameraIdle,
-      onTap: widget.onTap,
+      onTap: _handleTap,
       onLongPress: widget.onLongPress,
       onPointOfInterestTap: widget.onPointOfInterestTap,
       markerType: widget.markerType,

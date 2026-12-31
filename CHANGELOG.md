@@ -1,3 +1,9 @@
+## 0.1.4
+
+* Tapping a bubble of markers that share a spot now spreads them out, so each
+  one can be tapped. Past the maximum cluster zoom they stay in a bubble instead
+  of hiding each other. `onClusterTap`, when given, still replaces this.
+
 ## 0.1.3
 
 * Added web support. On web, `IsolateClusteringRunner` clusters on the main

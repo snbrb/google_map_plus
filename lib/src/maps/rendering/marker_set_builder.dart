@@ -7,6 +7,7 @@ import '../../core/models/cluster_entry.dart';
 import 'cluster_icon_cache.dart';
 import 'cluster_icon_style.dart';
 import 'cluster_marker_builder.dart';
+import 'marker_spread.dart';
 
 /// Prefix of the id of every cluster marker the drop-in widget creates.
 const String clusterMarkerIdPrefix = 'gmap_plus_cluster:';
@@ -42,9 +43,44 @@ final class MarkerSetBuilder implements ClusterMarkerBuilder<Marker> {
     List<ClusterEntry<Marker>> entries, {
     required double devicePixelRatio,
   }) async {
-    final markers = await Future.wait(<Future<Marker>>[
-      for (final entry in entries) _build(entry, devicePixelRatio),
-    ]);
+    // Past the maximum cluster zoom, markers on one spot arrive one by one and
+    // would hide each other, so they share a bubble that can be spread out.
+    final spots = <(int, int), List<Marker>>{};
+    final pending = <Future<Marker>>[];
+    for (final entry in entries) {
+      switch (entry) {
+        case SinglePointEntry<Marker>():
+          final marker = entry.point.data!;
+          spots.putIfAbsent(spotOf(marker.position), () => []).add(marker);
+        case PointClusterEntry<Marker>():
+          pending.add(
+            _bubble(
+              id: entry.id,
+              position: LatLng(
+                entry.position.latitude,
+                entry.position.longitude,
+              ),
+              pointCount: entry.pointCount,
+              members: () => [for (final point in entry.points) point.data!],
+              devicePixelRatio: devicePixelRatio,
+            ),
+          );
+      }
+    }
+    for (final MapEntry(key: spot, value: stack) in spots.entries) {
+      pending.add(
+        stack.length == 1
+            ? Future<Marker>.value(stack.single)
+            : _bubble(
+                id: 'spot:${spot.$1}:${spot.$2}',
+                position: stack.first.position,
+                pointCount: stack.length,
+                members: () => stack,
+                devicePixelRatio: devicePixelRatio,
+              ),
+      );
+    }
+    final markers = await Future.wait(pending);
     return markers.toSet();
   }
 
@@ -62,43 +98,35 @@ final class MarkerSetBuilder implements ClusterMarkerBuilder<Marker> {
         for (final change in diff.updated) change.current,
       ], devicePixelRatio: devicePixelRatio);
 
-  Future<Marker> _build(
-    ClusterEntry<Marker> entry,
-    double devicePixelRatio,
-  ) async {
-    switch (entry) {
-      case SinglePointEntry<Marker>():
-        return entry.point.data!;
-      case PointClusterEntry<Marker>():
-        final id = MarkerId('$clusterMarkerIdPrefix${entry.id}');
-        final position = LatLng(
-          entry.position.latitude,
-          entry.position.longitude,
-        );
-        final icon = await _iconCache.resolve(
-          pointCount: entry.pointCount,
-          style: style(),
-          devicePixelRatio: devicePixelRatio,
-        );
-        void onTap() => onClusterTap(position, <Marker>[
-          for (final point in entry.points) point.data!,
-        ]);
-        const anchor = Offset(0.5, 0.5);
-        return markerType() == GoogleMapMarkerType.advancedMarker
-            ? AdvancedMarker(
-                markerId: id,
-                position: position,
-                icon: icon,
-                anchor: anchor,
-                onTap: onTap,
-              )
-            : Marker(
-                markerId: id,
-                position: position,
-                icon: icon,
-                anchor: anchor,
-                onTap: onTap,
-              );
-    }
+  Future<Marker> _bubble({
+    required String id,
+    required LatLng position,
+    required int pointCount,
+    required List<Marker> Function() members,
+    required double devicePixelRatio,
+  }) async {
+    final markerId = MarkerId('$clusterMarkerIdPrefix$id');
+    final icon = await _iconCache.resolve(
+      pointCount: pointCount,
+      style: style(),
+      devicePixelRatio: devicePixelRatio,
+    );
+    void onTap() => onClusterTap(position, members());
+    const anchor = Offset(0.5, 0.5);
+    return markerType() == GoogleMapMarkerType.advancedMarker
+        ? AdvancedMarker(
+            markerId: markerId,
+            position: position,
+            icon: icon,
+            anchor: anchor,
+            onTap: onTap,
+          )
+        : Marker(
+            markerId: markerId,
+            position: position,
+            icon: icon,
+            anchor: anchor,
+            onTap: onTap,
+          );
   }
 }

@@ -255,4 +255,101 @@ void main() {
     final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
     expect(map.onPointOfInterestTap, onTap);
   });
+
+  group('markers on one spot', () {
+    Set<Marker> stack() => <Marker>{_marker('a'), _marker('b'), _marker('c')};
+
+    Set<Marker> drawn(WidgetTester tester) =>
+        tester.widget<GoogleMap>(find.byType(GoogleMap)).markers;
+
+    Future<void> spread(WidgetTester tester) async {
+      drawn(tester).single.onTap!();
+      await settle(tester);
+    }
+
+    testWidgets('spread out when their bubble is tapped', (tester) async {
+      await show(
+        tester,
+        GoogleMapPlus(initialCameraPosition: _camera, markers: stack()),
+      );
+      await spread(tester);
+
+      expect(platform.animations, isEmpty);
+      expect(
+        drawn(tester).map((m) => m.markerId.value),
+        unorderedEquals(<String>['a', 'b', 'c']),
+      );
+      expect(drawn(tester).map((m) => m.position).toSet(), hasLength(3));
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      expect(map.polylines, hasLength(3));
+    });
+
+    testWidgets('collapse when the map is tapped', (tester) async {
+      var taps = 0;
+      await show(
+        tester,
+        GoogleMapPlus(
+          initialCameraPosition: _camera,
+          markers: stack(),
+          onTap: (_) => taps++,
+        ),
+      );
+      await spread(tester);
+
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.onTap!(const LatLng(0, 0));
+      await settle(tester);
+
+      expect(taps, 1);
+      expect(clusters(), hasLength(1));
+      expect(drawn(tester), hasLength(1));
+    });
+
+    testWidgets('collapse when the zoom changes', (tester) async {
+      await show(
+        tester,
+        GoogleMapPlus(initialCameraPosition: _camera, markers: stack()),
+      );
+      await spread(tester);
+
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      map.onCameraMove!(
+        const CameraPosition(target: LatLng(51.5, -0.1), zoom: 13),
+      );
+      await settle(tester);
+
+      expect(drawn(tester), hasLength(1));
+    });
+
+    testWidgets('keep a bubble where clustering has stopped', (tester) async {
+      await show(
+        tester,
+        GoogleMapPlus(
+          initialCameraPosition: _camera,
+          markers: stack(),
+          clustering: const ClusteringConfiguration(maximumClusterZoom: 10),
+        ),
+      );
+
+      expect(clusters(), hasLength(1));
+      await spread(tester);
+      expect(drawn(tester), hasLength(3));
+    });
+
+    testWidgets('go to onClusterTap when it is given', (tester) async {
+      var received = 0;
+      await show(
+        tester,
+        GoogleMapPlus(
+          initialCameraPosition: _camera,
+          markers: stack(),
+          onClusterTap: (_, markers) => received = markers.length,
+        ),
+      );
+      await spread(tester);
+
+      expect(received, 3);
+      expect(drawn(tester), hasLength(1));
+    });
+  });
 }
