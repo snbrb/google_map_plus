@@ -33,7 +33,8 @@ export 'src/core/projection/map_projection.dart';
 export 'src/core/projection/web_mercator_projection.dart';
 export 'src/core/runner/cluster_layout.dart';
 export 'src/core/runner/clustering_runner.dart';
-export 'src/core/runner/isolate_clustering_runner.dart';
+export 'src/core/runner/isolate_clustering_runner.dart'
+    if (dart.library.js_interop) 'src/core/runner/web_clustering_runner.dart';
 export 'src/core/runner/synchronous_clustering_runner.dart';
 export 'src/core/viewport/viewport_padding_calculator.dart';
 export 'src/core/viewport/viewport_point_filter.dart';

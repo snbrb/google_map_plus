@@ -1,3 +1,7 @@
+// Reads the source files, which needs dart:io.
+@TestOn('vm')
+library;
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

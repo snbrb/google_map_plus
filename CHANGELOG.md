@@ -1,3 +1,8 @@
+## 0.1.3
+
+* Added web support. On web, `IsolateClusteringRunner` clusters on the main
+  thread, because web has no isolates.
+
 ## 0.1.2
 
 * Added a screenshot to the README and pub.dev page.

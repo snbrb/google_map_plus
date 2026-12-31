@@ -23,7 +23,7 @@ visibly jump about while the user pans.
 
 ```yaml
 dependencies:
-  google_map_plus: ^0.1.2
+  google_map_plus: ^0.1.3
 ```
 
 Rename `GoogleMap` to `GoogleMapPlus`. Every parameter stays the same.
@@ -56,6 +56,11 @@ That is the whole integration. `google_map_plus` re-exports
 This package needs no setup of its own. If `GoogleMap` already works in your
 app, you are done. If not, add your API key as described in the
 [`google_maps_flutter` instructions](https://pub.dev/packages/google_maps_flutter).
+
+Android, iOS and web are supported. On web, add the Maps JavaScript API to
+`web/index.html`, as
+[`google_maps_flutter_web`](https://pub.dev/packages/google_maps_flutter_web)
+describes.
 
 ## Customising
 
@@ -202,6 +207,8 @@ that figure can be five to ten times larger:
 final runner = IsolateClusteringRunner<Store>();
 await runner.warmUp();
 ```
+
+Web has no isolates, so there this runner clusters on the main thread.
 
 ## How it works
 

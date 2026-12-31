@@ -268,7 +268,7 @@ void main() {
 
       await isolated.warmUp();
       expect(isolated.isRunning, isTrue);
-    });
+    }, testOn: 'vm');
 
     test('concurrent requests all resolve, and to the right answers', () async {
       final dataset = ClusterDataset<int>.fromPoints(
@@ -309,7 +309,7 @@ void main() {
       await isolated.dispose();
 
       expect(isolated.isRunning, isFalse);
-    });
+    }, testOn: 'vm');
 
     test('using a disposed runner fails loudly', () async {
       final isolated = IsolateClusteringRunner<int>();
