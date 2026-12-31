@@ -13,7 +13,10 @@ String mapPage({required String apiKey, required String options}) {
 <script>
 const send = (type, data) => GoogleMapPlus.postMessage(JSON.stringify({type, ...data}));
 const at = (latLng) => ({lat: latLng.lat(), lng: latLng.lng()});
-const markers = new Map(), lines = new Map(), icons = {};
+const markers = new Map(), icons = {};
+const shapes = {polyline: new Map(), polygon: new Map(), circle: new Map()};
+const kinds = {polyline: 'Polyline', polygon: 'Polygon', circle: 'Circle'};
+let press = 0, pressed = false;
 let map, info, infoId = null, moving = false, frame = 0;
 
 const gm = {
@@ -42,6 +45,9 @@ const gm = {
           if (marker.data.title) gm.showInfo(marker.data.id);
           send('markerTap', {id: marker.data.id});
         });
+        for (const [event, type] of [['dragstart', 'dragStart'], ['drag', 'drag'], ['dragend', 'dragEnd']]) {
+          marker.addListener(event, (e) => send(type, {id: marker.data.id, ...at(e.latLng)}));
+        }
         markers.set(m.id, marker);
       }
       const icon = m.icon ? icons[m.icon] : null;
@@ -49,6 +55,7 @@ const gm = {
       marker.setOptions({
         position: {lat: m.lat, lng: m.lng},
         visible: m.visible,
+        draggable: m.draggable,
         opacity: m.opacity,
         zIndex: m.z,
         icon: icon ? {
@@ -59,19 +66,20 @@ const gm = {
       });
     }
   },
-  polylines(update) {
+  shapes(kind, update) {
+    const all = shapes[kind];
     for (const id of update.remove) {
-      lines.get(id)?.setMap(null);
-      lines.delete(id);
+      all.get(id)?.setMap(null);
+      all.delete(id);
     }
-    for (const l of update.set) {
-      let line = lines.get(l.id);
-      if (!line) {
-        line = new google.maps.Polyline({map});
-        lines.set(l.id, line);
+    for (const s of update.set) {
+      let shape = all.get(s.id);
+      if (!shape) {
+        shape = new google.maps[kinds[kind]]({map});
+        shape.addListener('click', () => send(kind + 'Tap', {id: s.id}));
+        all.set(s.id, shape);
       }
-      line.setOptions({path: l.points, strokeColor: l.color,
-        strokeOpacity: l.opacity, strokeWeight: l.width, visible: l.visible});
+      shape.setOptions(s.options);
     }
   },
   showInfo(id) {
@@ -126,7 +134,28 @@ function start() {
   map = new google.maps.Map(document.getElementById('map'), $options);
   info = new google.maps.InfoWindow();
   info.addListener('closeclick', () => infoId = null);
+  // The JavaScript API has no long press: a held button or a right click is one.
+  const release = () => clearTimeout(press);
+  map.addListener('mousedown', (e) => {
+    release();
+    pressed = false;
+    press = setTimeout(() => {
+      pressed = true;
+      send('longPress', at(e.latLng));
+    }, 500);
+  });
+  for (const event of ['mouseup', 'dragstart', 'bounds_changed']) {
+    map.addListener(event, release);
+  }
+  map.addListener('contextmenu', (e) => {
+    release();
+    send('longPress', at(e.latLng));
+  });
   map.addListener('click', (e) => {
+    if (pressed) {
+      pressed = false;
+      return;
+    }
     if (e.placeId) send('poiTap', {id: e.placeId, ...at(e.latLng)});
     else send('tap', at(e.latLng));
   });

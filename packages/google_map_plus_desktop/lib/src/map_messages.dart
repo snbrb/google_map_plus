@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Color;
 
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
@@ -28,6 +29,7 @@ class MarkerEncoder {
       'lat': marker.position.latitude,
       'lng': marker.position.longitude,
       'visible': marker.visible,
+      'draggable': marker.draggable,
       'opacity': marker.alpha,
       'z': marker.zIndexInt,
       'ax': marker.anchor.dx,
@@ -58,3 +60,81 @@ class MarkerEncoder {
     return key;
   }
 }
+
+/// A point as the Maps JavaScript API takes it.
+Map<String, double> encodeLatLng(LatLng point) => <String, double>{
+  'lat': point.latitude,
+  'lng': point.longitude,
+};
+
+/// Encodes a polyline as options for the page's `gm.shapes`.
+Map<String, Object?> encodePolyline(Polyline line) => <String, Object?>{
+  'id': line.polylineId.value,
+  'options': <String, Object?>{
+    'path': [for (final point in line.points) encodeLatLng(point)],
+    'strokeColor': _hex(line.color),
+    'strokeOpacity': line.color.a,
+    'strokeWeight': line.width,
+    'geodesic': line.geodesic,
+    'zIndex': line.zIndex,
+    'visible': line.visible,
+    'clickable': line.consumeTapEvents,
+  },
+};
+
+/// Encodes a polygon as options for the page's `gm.shapes`.
+Map<String, Object?> encodePolygon(Polygon polygon) => <String, Object?>{
+  'id': polygon.polygonId.value,
+  'options': <String, Object?>{
+    'paths': [
+      [for (final point in polygon.points) encodeLatLng(point)],
+      // A hole has to wind the other way round from the outline.
+      for (final hole in polygon.holes)
+        _wound([for (final p in hole) p], !_isClockwise(polygon.points)),
+    ],
+    'fillColor': _hex(polygon.fillColor),
+    'fillOpacity': polygon.fillColor.a,
+    'strokeColor': _hex(polygon.strokeColor),
+    'strokeOpacity': polygon.strokeColor.a,
+    'strokeWeight': polygon.strokeWidth,
+    'geodesic': polygon.geodesic,
+    'zIndex': polygon.zIndex,
+    'visible': polygon.visible,
+    'clickable': polygon.consumeTapEvents,
+  },
+};
+
+/// Encodes a circle as options for the page's `gm.shapes`.
+Map<String, Object?> encodeCircle(Circle circle) => <String, Object?>{
+  'id': circle.circleId.value,
+  'options': <String, Object?>{
+    'center': encodeLatLng(circle.center),
+    'radius': circle.radius,
+    'fillColor': _hex(circle.fillColor),
+    'fillOpacity': circle.fillColor.a,
+    'strokeColor': _hex(circle.strokeColor),
+    'strokeOpacity': circle.strokeColor.a,
+    'strokeWeight': circle.strokeWidth,
+    'zIndex': circle.zIndex,
+    'visible': circle.visible,
+    'clickable': circle.consumeTapEvents,
+  },
+};
+
+String _hex(Color color) =>
+    '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+bool _isClockwise(List<LatLng> ring) {
+  var area = 0.0;
+  for (var i = 0; i < ring.length; i++) {
+    final a = ring[i];
+    final b = ring[(i + 1) % ring.length];
+    area += (b.longitude - a.longitude) * (b.latitude + a.latitude);
+  }
+  return area > 0;
+}
+
+List<Map<String, double>> _wound(List<LatLng> ring, bool clockwise) => [
+  for (final point in _isClockwise(ring) == clockwise ? ring : ring.reversed)
+    encodeLatLng(point),
+];

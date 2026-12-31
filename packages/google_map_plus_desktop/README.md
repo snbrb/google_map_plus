@@ -16,8 +16,8 @@ app code does not change.
 
 ## What works
 
-Markers (default and byte icons), info windows, polylines, marker and map taps,
-camera moves and queries, map type, zoom limits and map styles.
+Markers (default and byte icons), dragging, info windows, polylines, polygons,
+circles, taps, long press (hold or right click), camera moves and queries, map
+type, zoom limits and map styles.
 
-Not yet: polygons, circles, heatmaps, tile and ground overlays, marker
-dragging, long press, asset icons, snapshots.
+Not yet: heatmaps, tile and ground overlays, asset icons, snapshots.

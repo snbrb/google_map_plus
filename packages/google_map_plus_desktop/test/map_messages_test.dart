@@ -39,4 +39,29 @@ void main() {
     expect((marker as Map<String, Object?>)['icon'], isNull);
     expect(removed['remove'], <String>['a']);
   });
+
+  test('winds a hole against the outline, whichever way both were given', () {
+    const outline = <LatLng>[LatLng(0, 0), LatLng(0, 9), LatLng(9, 9)];
+    const hole = <LatLng>[LatLng(1, 2), LatLng(1, 8), LatLng(7, 8)];
+    List<Object?> holeOf(List<LatLng> ring) {
+      final polygon = Polygon(
+        polygonId: const PolygonId('p'),
+        points: outline,
+        holes: [ring],
+      );
+      final options = encodePolygon(polygon)['options']!;
+      return ((options as Map<String, Object?>)['paths']! as List)[1] as List;
+    }
+
+    expect(holeOf(hole), holeOf(hole.reversed.toList()));
+    expect(holeOf(hole).first, encodeLatLng(hole.last));
+  });
+
+  test('leaves a shape unclickable unless it consumes taps', () {
+    const circle = Circle(circleId: CircleId('c'), radius: 10);
+    final options = encodeCircle(circle)['options']! as Map<String, Object?>;
+
+    expect(options['clickable'], isFalse);
+    expect(options['radius'], 10);
+  });
 }

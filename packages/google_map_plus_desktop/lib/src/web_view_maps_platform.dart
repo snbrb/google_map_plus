@@ -44,7 +44,7 @@ class WebViewGoogleMapsPlatform extends GoogleMapsFlutterPlatform {
       create: () {
         final camera = widgetConfiguration.initialCameraPosition;
         final options = <String, Object?>{
-          'center': _latLng(camera.target),
+          'center': encodeLatLng(camera.target),
           'zoom': camera.zoom,
           'disableDefaultUI': true,
           'zoomControl': true,
@@ -62,6 +62,14 @@ class WebViewGoogleMapsPlatform extends GoogleMapsFlutterPlatform {
             );
             await updatePolylines(
               PolylineUpdates.from(const <Polyline>{}, mapObjects.polylines),
+              mapId: creationId,
+            );
+            await updatePolygons(
+              PolygonUpdates.from(const <Polygon>{}, mapObjects.polygons),
+              mapId: creationId,
+            );
+            await updateCircles(
+              CircleUpdates.from(const <Circle>{}, mapObjects.circles),
               mapId: creationId,
             );
             onPlatformViewCreated(creationId);
@@ -117,7 +125,14 @@ class WebViewGoogleMapsPlatform extends GoogleMapsFlutterPlatform {
       ),
       'idle' => CameraIdleEvent(mapId),
       'tap' => MapTapEvent(mapId, position()),
+      'longPress' => MapLongPressEvent(mapId, position()),
       'markerTap' => MarkerTapEvent(mapId, MarkerId(id)),
+      'dragStart' => MarkerDragStartEvent(mapId, position(), MarkerId(id)),
+      'drag' => MarkerDragEvent(mapId, position(), MarkerId(id)),
+      'dragEnd' => MarkerDragEndEvent(mapId, position(), MarkerId(id)),
+      'polylineTap' => PolylineTapEvent(mapId, PolylineId(id)),
+      'polygonTap' => PolygonTapEvent(mapId, PolygonId(id)),
+      'circleTap' => CircleTapEvent(mapId, CircleId(id)),
       'infoTap' => InfoWindowTapEvent(mapId, MarkerId(id)),
       'poiTap' => PointOfInterestTapEvent(mapId, PointOfInterestId(id)),
       _ => null,
@@ -190,28 +205,61 @@ class WebViewGoogleMapsPlatform extends GoogleMapsFlutterPlatform {
   Future<void> updatePolylines(
     PolylineUpdates polylineUpdates, {
     required int mapId,
-  }) {
-    final update = <String, Object?>{
-      'set': [
-        for (final line in <Polyline>{
-          ...polylineUpdates.polylinesToAdd,
-          ...polylineUpdates.polylinesToChange,
-        })
-          <String, Object?>{
-            'id': line.polylineId.value,
-            'points': [for (final point in line.points) _latLng(point)],
-            'color':
-                '#${(line.color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
-            'opacity': line.color.a,
-            'width': line.width,
-            'visible': line.visible,
-          },
-      ],
-      'remove': [
-        for (final id in polylineUpdates.polylineIdsToRemove) id.value,
-      ],
-    };
-    return _map(mapId).run('gm.polylines(${jsonEncode(update)})');
+  }) => _shapes(
+    mapId,
+    'polyline',
+    <Map<String, Object?>>[
+      for (final shape in <Polyline>{
+        ...polylineUpdates.polylinesToAdd,
+        ...polylineUpdates.polylinesToChange,
+      })
+        encodePolyline(shape),
+    ],
+    [for (final id in polylineUpdates.polylineIdsToRemove) id.value],
+  );
+
+  @override
+  Future<void> updatePolygons(
+    PolygonUpdates polygonUpdates, {
+    required int mapId,
+  }) => _shapes(
+    mapId,
+    'polygon',
+    <Map<String, Object?>>[
+      for (final shape in <Polygon>{
+        ...polygonUpdates.polygonsToAdd,
+        ...polygonUpdates.polygonsToChange,
+      })
+        encodePolygon(shape),
+    ],
+    [for (final id in polygonUpdates.polygonIdsToRemove) id.value],
+  );
+
+  @override
+  Future<void> updateCircles(
+    CircleUpdates circleUpdates, {
+    required int mapId,
+  }) => _shapes(
+    mapId,
+    'circle',
+    <Map<String, Object?>>[
+      for (final shape in <Circle>{
+        ...circleUpdates.circlesToAdd,
+        ...circleUpdates.circlesToChange,
+      })
+        encodeCircle(shape),
+    ],
+    [for (final id in circleUpdates.circleIdsToRemove) id.value],
+  );
+
+  Future<void> _shapes(
+    int mapId,
+    String kind,
+    List<Map<String, Object?>> set,
+    List<String> remove,
+  ) {
+    final update = <String, Object?>{'set': set, 'remove': remove};
+    return _map(mapId).run('gm.shapes("$kind", ${jsonEncode(update)})');
   }
 
   @override
@@ -230,16 +278,6 @@ class WebViewGoogleMapsPlatform extends GoogleMapsFlutterPlatform {
   @override
   Future<String?> getStyleError({required int mapId}) async => null;
 
-  @override
-  Future<void> updatePolygons(
-    PolygonUpdates polygonUpdates, {
-    required int mapId,
-  }) async {}
-  @override
-  Future<void> updateCircles(
-    CircleUpdates circleUpdates, {
-    required int mapId,
-  }) async {}
   @override
   Future<void> updateHeatmaps(
     HeatmapUpdates heatmapUpdates, {
@@ -308,11 +346,6 @@ class WebViewGoogleMapsPlatform extends GoogleMapsFlutterPlatform {
     ).ask('gm.isInfoShown(${jsonEncode(markerId.value)})');
     return shown == true || shown == 1;
   }
-
-  static Map<String, double> _latLng(LatLng point) => <String, double>{
-    'lat': point.latitude,
-    'lng': point.longitude,
-  };
 
   static Map<String, Object?> _options(MapConfiguration configuration) {
     final style = configuration.style;
