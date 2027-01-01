@@ -2,7 +2,7 @@ name: google_map_plus
 description: >-
   Drop-in GoogleMap replacement with fast marker clustering. Rename GoogleMap to
   GoogleMapPlus and tens of thousands of markers stay smooth.
-version: 0.1.5
+version: 0.1.6
 
 homepage: https://github.com/snbrb/google_map_plus
 repository: https://github.com/snbrb/google_map_plus

@@ -1,3 +1,11 @@
+## 0.1.6
+
+* Added map drivers: `MapDriver` and `registerMapDriver` choose what draws the
+  map on each platform, so that another package can add one. Android, iOS and
+  web work as before, with nothing to change.
+* Desktop support is not part of this release. A macOS prototype is in the
+  repository, under `packages/`.
+
 ## 0.1.5
 
 * `GoogleMapPlus` now slides clusters apart and together as the grouping

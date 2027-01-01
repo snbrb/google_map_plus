@@ -23,7 +23,7 @@ visibly jump about while the user pans.
 
 ```yaml
 dependencies:
-  google_map_plus: ^0.1.5
+  google_map_plus: ^0.1.6
 ```
 
 Rename `GoogleMap` to `GoogleMapPlus`. Every parameter stays the same.
