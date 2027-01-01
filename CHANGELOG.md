@@ -1,3 +1,10 @@
+## 0.1.7
+
+* Added experimental macOS support. The map is the Maps JavaScript API in a web
+  view: see "macOS" in the README for the entitlement and API key it needs.
+* The package now depends on `webview_flutter`, which is also built into
+  Android and iOS apps.
+
 ## 0.1.6
 
 * Added map drivers: `MapDriver` and `registerMapDriver` choose what draws the

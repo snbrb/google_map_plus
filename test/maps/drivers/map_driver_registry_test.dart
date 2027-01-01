@@ -24,9 +24,22 @@ void main() {
     expect(mapDriver, isA<IOSMapDriver>());
   }, testOn: 'vm');
 
-  test('has no built-in driver for desktop', () {
+  test('draws macOS itself', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    expect(mapDriver, isA<MacOSMapDriver>());
+    expect(mapDriver.isSupported, isTrue);
+  }, testOn: 'vm');
+
+  test('keeps a registered driver when a map is built', () {
+    final driver = registerMapDriver(_RecordingDriver());
+    ensureMapDriver();
+
+    expect(mapDriver, same(driver));
+    expect(driver.inits, 1);
+  });
+
+  test('has no built-in driver for Windows or Linux', () {
     for (final platform in <TargetPlatform>[
-      TargetPlatform.macOS,
       TargetPlatform.windows,
       TargetPlatform.linux,
     ]) {

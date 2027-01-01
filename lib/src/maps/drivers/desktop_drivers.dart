@@ -1,14 +1,14 @@
-/// Desktop support for `google_map_plus`.
-library;
-
-import 'package:google_map_plus/google_map_plus.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
-import 'src/web_view_maps_platform.dart';
+import '../desktop/web_view_maps_platform.dart';
+import 'map_driver.dart';
 
-export 'src/web_view_maps_platform.dart' show WebViewGoogleMapsPlatform;
-
-/// Draws the map on macOS.
+/// macOS, drawn by the Maps JavaScript API in a web view.
+///
+/// The app needs the `com.apple.security.network.client` entitlement, and an
+/// API key with the Maps JavaScript API enabled. Pass the key with
+/// `--dart-define=GOOGLE_MAPS_API_KEY=...`, or register the driver yourself
+/// with a [MapDriverConfig] before the first map is built.
 class MacOSMapDriver extends MapDriver<MapDriverConfig> {
   /// Creates the driver.
   const MacOSMapDriver({
@@ -24,10 +24,4 @@ class MacOSMapDriver extends MapDriver<MapDriverConfig> {
     );
     return Future<void>.value();
   }
-}
-
-/// Called by Flutter at startup to register the desktop driver.
-abstract final class GoogleMapPlusDesktop {
-  /// Registers the driver for this platform.
-  static void registerWith() => registerMapDriver(const MacOSMapDriver());
 }

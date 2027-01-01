@@ -23,7 +23,7 @@ visibly jump about while the user pans.
 
 ```yaml
 dependencies:
-  google_map_plus: ^0.1.6
+  google_map_plus: ^0.1.7
 ```
 
 Rename `GoogleMap` to `GoogleMapPlus`. Every parameter stays the same.
@@ -62,10 +62,29 @@ This package needs no setup of its own. If `GoogleMap` already works in your
 app, you are done. If not, add your API key as described in the
 [`google_maps_flutter` instructions](https://pub.dev/packages/google_maps_flutter).
 
-Android, iOS and web are supported. On web, add the Maps JavaScript API to
-`web/index.html`, as
+Android, iOS, macOS and web are supported. On web, add the Maps JavaScript API
+to `web/index.html`, as
 [`google_maps_flutter_web`](https://pub.dev/packages/google_maps_flutter_web)
 describes.
+
+### macOS (experimental)
+
+`google_maps_flutter` has no macOS map, so this package draws one with the Maps
+JavaScript API in a web view. The map is set up when the first `GoogleMapPlus`
+is built.
+
+1. Add `com.apple.security.network.client` to
+   `macos/Runner/DebugProfile.entitlements` and `Release.entitlements`.
+2. Pass an API key with the Maps JavaScript API enabled:
+
+   ```
+   flutter run -d macos --dart-define=GOOGLE_MAPS_API_KEY=your-key
+   ```
+
+Markers, clustering, dragging, info windows, polylines, polygons, circles, taps,
+long press (hold or right click), camera control, map type, zoom limits and map
+styles work. Heatmaps, tile and ground overlays, asset icons and snapshots do
+not.
 
 ## Customising
 

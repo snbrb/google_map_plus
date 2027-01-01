@@ -8,7 +8,6 @@ analyzer:
   exclude:
     - example/**
     - build/**
-    - packages/**
 
 linter:
   rules:

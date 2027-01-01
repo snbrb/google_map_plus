@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_map_plus_desktop/src/map_messages.dart';
+import 'package:google_map_plus/src/maps/desktop/map_messages.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
 /// The first 24 bytes of a PNG 80 pixels wide and 40 high.

@@ -14,6 +14,7 @@ export 'package:google_maps_flutter/google_maps_flutter.dart';
 export 'google_map_plus_core.dart';
 export 'src/maps/controller/camera_change_throttle.dart';
 export 'src/maps/controller/map_cluster_controller.dart';
+export 'src/maps/drivers/desktop_drivers.dart';
 export 'src/maps/drivers/map_driver.dart';
 export 'src/maps/drivers/map_driver_registry.dart';
 export 'src/maps/drivers/platform_drivers.dart';

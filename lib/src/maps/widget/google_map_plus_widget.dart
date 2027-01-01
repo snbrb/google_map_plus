@@ -8,6 +8,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../core/clustering/clustering_configuration.dart';
 import '../../core/models/cluster_point.dart';
 import '../controller/map_cluster_controller.dart';
+import '../drivers/map_driver_registry.dart';
 import '../rendering/cluster_icon_style.dart';
 import '../rendering/cluster_transition.dart';
 import '../rendering/marker_set_builder.dart';
@@ -355,6 +356,7 @@ class _GoogleMapPlusState extends State<GoogleMapPlus>
   @override
   void initState() {
     super.initState();
+    ensureMapDriver();
     if (widget.controller == null) {
       _createOwnController();
     }

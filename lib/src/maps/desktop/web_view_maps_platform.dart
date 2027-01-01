@@ -145,7 +145,7 @@ class WebViewGoogleMapsPlatform extends GoogleMapsFlutterPlatform {
         ready.complete();
       }
     } else if (data['type'] == 'error') {
-      debugPrint('google_map_plus_desktop: ${data['message']}');
+      debugPrint('google_map_plus: ${data['message']}');
     }
   }
 
